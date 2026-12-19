@@ -539,7 +539,7 @@
 
     <div class="player-shell">
       <section id="video-stage" class="video-stage">
-        <video id="video-player" class="video-player" crossorigin="anonymous" playsinline webkit-playsinline preload="metadata" autoplay></video>
+        <video id="video-player" class="video-player" playsinline webkit-playsinline preload="metadata" autoplay></video>
 
         <div id="loading-spinner" class="loading-spinner hidden">
           <div class="spinner-ring"></div>
@@ -650,6 +650,9 @@
       // =======================================================================
       const FIREBASE_URL =
         "https://tiktok-tv-6e5b2-default-rtdb.asia-southeast1.firebasedatabase.app/tiktok_tv.json";
+
+      // Google Drive API v3 key (giới hạn chỉ dùng cho Google Drive API & domain github.io)
+      const GOOGLE_DRIVE_API_KEY = "AIzaSyBDofQG2Ac_bV_KmMLx6RiDO8wQEOOAdqg";
 
       // Dữ liệu dự phòng nếu Firebase chưa khởi tạo hoặc tạm thời mất kết nối
       const FALLBACK_DATA = {
@@ -830,16 +833,27 @@
         return { data: FALLBACK_DATA, source: "fallback" };
       }
 
+      function extractGoogleDriveFileId(rawUrl) {
+        const u = rawUrl.trim();
+        const mApi = u.match(/googleapis\.com\/drive\/v3\/files\/([a-zA-Z0-9_-]+)/);
+        if (mApi) return mApi[1];
+        const mFile = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (mFile) return mFile[1];
+        const mQuery = u.match(/(?:drive\.google\.com|drive\.usercontent\.google\.com)\/[^#]*[?&]id=([a-zA-Z0-9_-]+)/);
+        if (mQuery) return mQuery[1];
+        return null;
+      }
+
       function normalizeVideoUrl(rawUrl) {
         const u = rawUrl.trim();
-        // Chuyển các dạng link Google Drive sang drive.usercontent.google.com (có sẵn CORS Access-Control-Allow-Origin: *)
-        const mFile = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-        if (mFile) {
-          return "https://drive.usercontent.google.com/download?id=" + mFile[1] + "&export=download&confirm=t";
-        }
-        const mUc = u.match(/drive\.google\.com\/uc\?[^#]*[?&]?id=([a-zA-Z0-9_-]+)/);
-        if (mUc) {
-          return "https://drive.usercontent.google.com/download?id=" + mUc[1] + "&export=download&confirm=t";
+        const fileId = extractGoogleDriveFileId(u);
+        if (fileId && GOOGLE_DRIVE_API_KEY) {
+          return (
+            "https://www.googleapis.com/drive/v3/files/" +
+            encodeURIComponent(fileId) +
+            "?alt=media&key=" +
+            encodeURIComponent(GOOGLE_DRIVE_API_KEY)
+          );
         }
         return u;
       }
