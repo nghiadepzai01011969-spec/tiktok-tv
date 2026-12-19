@@ -730,10 +730,11 @@
       const state = {
         batches: [],
         activeBatchId: "",
+        activeBatchFingerprint: "",
         currentBatchIndex: 0,
         playlist: [],
         currentIndex: 0,
-        isShuffle: false,
+        isShuffle: true,
         isMuted: false,
         isMaintenance: false,
         isModalOpen: false,
@@ -934,6 +935,21 @@
         }
       }
 
+      function getBatchVideoFingerprint(batch) {
+        if (!batch || !Array.isArray(batch.videos)) return "";
+        let hash = 2166136261;
+        for (let i = 0; i < batch.videos.length; i++) {
+          const url = batch.videos[i].url || "";
+          for (let j = 0; j < url.length; j++) {
+            hash ^= url.charCodeAt(j);
+            hash = Math.imul(hash, 16777619);
+          }
+          hash ^= 10;
+          hash = Math.imul(hash, 16777619);
+        }
+        return batch.id + "|" + batch.videos.length + "|" + (hash >>> 0).toString(16);
+      }
+
       function getCurrentBatch() { return state.batches[state.currentBatchIndex] || null; }
       function getCurrentVideo() { return state.playlist[state.currentIndex] || null; }
 
@@ -948,7 +964,36 @@
         state.currentIndex = 0;
 
         playCurrentVideo();
-        if (announce) showToast("Đang phát: " + batch.name + " (" + batch.videos.length + " video)");
+        if (announce) {
+          showToast(
+            (state.isShuffle ? "Đang phát (xáo trộn): " : "Đang phát: ") +
+              batch.name +
+              " (" +
+              batch.videos.length +
+              " video)"
+          );
+        }
+      }
+
+      function applyUpdatedBatchSeamlessly(batchIdx, toastText) {
+        if (batchIdx < 0 || batchIdx >= state.batches.length) return;
+        state.currentBatchIndex = batchIdx;
+        state.isShuffle = true;
+        const batch = getCurrentBatch();
+        const current = getCurrentVideo();
+        const stillExists = current && batch.videos.some((v) => v.url === current.url);
+
+        if (stillExists) {
+          const rest = batch.videos.filter((v) => v.url !== current.url);
+          state.playlist = [current].concat(shuffleArray(rest));
+          state.currentIndex = 0;
+          el.video.loop = !SETTINGS.AUTO_NEXT_ON_END || state.playlist.length === 1;
+          updateUi();
+          if (toastText) showToast(toastText);
+        } else {
+          selectBatch(batchIdx, false);
+          if (toastText) showToast(toastText);
+        }
       }
 
       function playCurrentVideo() {
@@ -1330,17 +1375,77 @@
               if (parsed.batches.length > 0) {
                 state.batches = parsed.batches;
                 state.activeBatchId = parsed.activeBatch;
-                selectBatch(findActiveBatchIndex(state.batches, state.activeBatchId), true);
+                state.isShuffle = true;
+                const nextIdx = findActiveBatchIndex(state.batches, state.activeBatchId);
+                if (nextIdx >= 0) {
+                  state.activeBatchFingerprint = getBatchVideoFingerprint(state.batches[nextIdx]);
+                  selectBatch(nextIdx, true);
+                }
               }
               return;
             }
 
-            if (!parsed.maintenance && parsed.batches.length > 0 && parsed.activeBatch && parsed.activeBatch !== state.activeBatchId) {
-              state.batches = parsed.batches;
-              state.activeBatchId = parsed.activeBatch;
-              const nextIdx = findActiveBatchIndex(state.batches, state.activeBatchId);
-              if (nextIdx >= 0) {
-                selectBatch(nextIdx, true);
+            if (!parsed.maintenance && parsed.batches.length > 0) {
+              const nextActiveIdx = findActiveBatchIndex(parsed.batches, parsed.activeBatch);
+              const nextActiveBatch = nextActiveIdx >= 0 ? parsed.batches[nextActiveIdx] : null;
+              const nextActiveId = parsed.activeBatch || (nextActiveBatch ? nextActiveBatch.id : "");
+              const nextFingerprint = getBatchVideoFingerprint(nextActiveBatch);
+              const activeIdChanged = Boolean(nextActiveId && nextActiveId !== state.activeBatchId);
+              const activeVideosChanged = Boolean(
+                nextFingerprint && nextFingerprint !== state.activeBatchFingerprint
+              );
+
+              if (activeIdChanged) {
+                state.batches = parsed.batches;
+                state.activeBatchId = nextActiveId;
+                state.activeBatchFingerprint = nextFingerprint;
+                state.isShuffle = true;
+                if (nextActiveIdx >= 0) {
+                  selectBatch(nextActiveIdx, false);
+                  showToast(
+                    "Lô mới • Tự động xáo trộn: " +
+                      nextActiveBatch.name +
+                      " (" +
+                      nextActiveBatch.videos.length +
+                      " video)"
+                  );
+                }
+                if (state.isModalOpen) renderBatchModal();
+              } else if (activeVideosChanged) {
+                const prevCurrent = getCurrentBatch();
+                const wasWatchingActive =
+                  !prevCurrent ||
+                  !nextActiveBatch ||
+                  prevCurrent.id.toLowerCase() === nextActiveBatch.id.toLowerCase();
+
+                state.batches = parsed.batches;
+                state.activeBatchFingerprint = nextFingerprint;
+
+                if (wasWatchingActive && nextActiveIdx >= 0) {
+                  applyUpdatedBatchSeamlessly(
+                    nextActiveIdx,
+                    "Cập nhật " +
+                      nextActiveBatch.name +
+                      " (" +
+                      nextActiveBatch.videos.length +
+                      " video) • Tự động xáo trộn"
+                  );
+                } else if (prevCurrent) {
+                  const keptIdx = findActiveBatchIndex(state.batches, prevCurrent.id);
+                  if (keptIdx >= 0) state.currentBatchIndex = keptIdx;
+                  showToast(
+                    "Đã cập nhật " + nextActiveBatch.name + " (" + nextActiveBatch.videos.length + " video)"
+                  );
+                }
+                if (state.isModalOpen) renderBatchModal();
+              } else if (parsed.batches.length !== state.batches.length) {
+                const prevCurrent = getCurrentBatch();
+                state.batches = parsed.batches;
+                if (prevCurrent) {
+                  const keptIdx = findActiveBatchIndex(state.batches, prevCurrent.id);
+                  if (keptIdx >= 0) state.currentBatchIndex = keptIdx;
+                }
+                if (state.isModalOpen) renderBatchModal();
               }
             }
           } catch (_) {}
@@ -1369,7 +1474,12 @@
 
         state.batches = parsed.batches;
         const startIdx = findActiveBatchIndex(state.batches, state.activeBatchId);
-        selectBatch(startIdx >= 0 ? startIdx : 0, false);
+        const safeStartIdx = startIdx >= 0 ? startIdx : 0;
+        if (!state.activeBatchId && state.batches[safeStartIdx]) {
+          state.activeBatchId = state.batches[safeStartIdx].id;
+        }
+        state.activeBatchFingerprint = getBatchVideoFingerprint(state.batches[safeStartIdx]);
+        selectBatch(safeStartIdx, false);
 
         if (result.source === "fallback") {
           showToast("Không kết nối được Firebase • Đang chạy dữ liệu mẫu", 3000);

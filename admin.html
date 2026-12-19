@@ -550,6 +550,12 @@
       border: 1px solid rgba(254, 44, 85, 0.35);
     }
 
+    .btn-cyan-outline {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid rgba(37, 244, 238, 0.35);
+    }
+
     .btn-sm {
       min-height: 38px;
       font-size: 13px;
@@ -1398,6 +1404,17 @@
             Đổi tên lô
           </button>
         </div>
+
+        <button id="btn-shuffle-batch" class="btn btn-cyan-outline btn-sm" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>Xáo trộn thứ tự lô này</span>
+        </button>
       </div>
 
       <!-- Add Video URLs -->
@@ -1777,6 +1794,7 @@
         manageBatchPills: document.getElementById("manage-batch-pills"),
         btnOpenNewBatch: document.getElementById("btn-open-new-batch"),
         btnOpenRenameBatch: document.getElementById("btn-open-rename-batch"),
+        btnShuffleBatch: document.getElementById("btn-shuffle-batch"),
         addTargetBatchName: document.getElementById("add-target-batch-name"),
         inputNewUrls: document.getElementById("input-new-urls"),
         newUrlsCount: document.getElementById("new-urls-count"),
@@ -1975,6 +1993,25 @@
 
       function hideAlert() {
         el.alertBox.classList.add("hidden");
+      }
+
+      function shuffleVideosInPlace(arr) {
+        if (!Array.isArray(arr) || arr.length < 2) return false;
+        const beforeFirst = arr[0];
+        const beforeLast = arr[arr.length - 1];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        // Guarantee visible order change when length >= 2
+        if (arr[0] === beforeFirst && arr[arr.length - 1] === beforeLast) {
+          const tmp = arr[0];
+          arr[0] = arr[arr.length - 1];
+          arr[arr.length - 1] = tmp;
+        }
+        return true;
       }
 
       function cloneBatches(list) {
@@ -2411,6 +2448,7 @@
         }
 
         el.btnOpenRenameBatch.disabled = !current;
+        el.btnShuffleBatch.disabled = !current || current.videos.length < 2;
         el.btnAddUrls.disabled = !current;
         el.addTargetBatchName.textContent = current ? current.name : "lô";
 
@@ -2748,9 +2786,12 @@
             const existingIdx = merged.findIndex((b) => b.id.toLowerCase() === dirtyId.toLowerCase());
             if (existingIdx >= 0) {
               const prev = merged[existingIdx];
+              const countDetail =
+                prev.videos.length === draft.videos.length
+                  ? draft.videos.length + " video (đổi thứ tự / tên)"
+                  : prev.videos.length + " → " + draft.videos.length + " video";
               summaryLines.push(
-                "• Cập nhật " + draft.name + " (" + draft.id + "): " +
-                prev.videos.length + " → " + draft.videos.length + " video"
+                "• Cập nhật " + draft.name + " (" + draft.id + "): " + countDetail
               );
               merged[existingIdx] = { id: draft.id, name: draft.name, videos: draft.videos.slice() };
             } else {
@@ -2876,6 +2917,21 @@
         // Tab 2: Batch management
         el.btnOpenNewBatch.addEventListener("click", () => openBatchForm("create"));
         el.btnOpenRenameBatch.addEventListener("click", () => openBatchForm("rename"));
+        el.btnShuffleBatch.addEventListener("click", () => {
+          const cur = findBatch(state.draftBatches, state.managedBatchId);
+          if (!cur || cur.videos.length < 2) {
+            showToast("Cần ít nhất 2 video để xáo trộn thứ tự", "warn");
+            return;
+          }
+          shuffleVideosInPlace(cur.videos);
+          state.dirtyBatchIds.add(cur.id);
+          state.visibleLimit = PAGE_SIZE;
+          showToast(
+            "Đã xáo trộn " + cur.videos.length + " video trong " + cur.name + " — bấm Lưu lên Firebase",
+            "ok"
+          );
+          renderAll();
+        });
         el.btnCloseBatchForm.addEventListener("click", closeBatchForm);
         el.btnCancelBatchForm.addEventListener("click", closeBatchForm);
         el.btnSubmitBatchForm.addEventListener("click", submitBatchForm);
