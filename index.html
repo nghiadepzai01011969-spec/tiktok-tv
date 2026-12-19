@@ -558,7 +558,7 @@
 
         <div class="video-info">
           <div id="info-batch-name" class="info-batch">TikTok TV</div>
-          <div id="info-video-meta" class="info-meta">Đang tải...</div>
+          <div id="info-video-meta" class="info-meta">Đang kết nối Firebase...</div>
         </div>
 
         <div class="progress-track">
@@ -646,22 +646,18 @@
       "use strict";
 
       // =======================================================================
-      // 1. CẤU HÌNH NHANH (SỬA TRỰC TIẾP TẠI ĐÂY)
+      // 1. KẾT NỐI FIREBASE REALTIME DATABASE + DỮ LIỆU DỰ PHÒNG
       // =======================================================================
+      const FIREBASE_URL =
+        "https://tiktok-tv-6e5b2-default-rtdb.asia-southeast1.firebasedatabase.app/tiktok_tv.json";
 
-      // (Tùy chọn) Dán link Firebase Realtime Database vào đây nếu muốn điều khiển từ xa.
-      // Để trống "" thì web sẽ dùng trực tiếp dữ liệu LOCAL_DATA ngay bên dưới.
-      const FIREBASE_URL = "";
-      // Ví dụ: const FIREBASE_URL = "https://ten-project-default-rtdb.firebaseio.com/tiktok_tv.json";
-
-      // Dữ liệu trực tiếp trong file (dùng ngay khi chưa gắn Firebase hoặc khi mất kết nối Firebase)
-      const LOCAL_DATA = {
-        // CÔNG TẮC BẢO TRÌ: đổi thành true để khóa web và hiện màn hình bảo trì
+      // Dữ liệu dự phòng nếu Firebase chưa khởi tạo hoặc tạm thời mất kết nối
+      const FALLBACK_DATA = {
         maintenance: false,
-
-        // DANH SÁCH LÔ VIDEO (lô cuối cùng sẽ tự động phát đầu tiên khi mở web)
+        active_batch: "Lo_1",
         batches: [
           {
+            id: "Lo_1",
             name: "Lô 1",
             videos: [
               "https://drive.google.com/uc?export=download&id=FILE_ID_1",
@@ -670,6 +666,7 @@
             ]
           },
           {
+            id: "Lo_2",
             name: "Lô 2",
             videos: [
               "https://drive.google.com/uc?export=download&id=FILE_ID_4",
@@ -680,15 +677,15 @@
       };
 
       const SETTINGS = {
-        AUTO_NEXT_ON_END: true,     // true: hết video tự qua bài tiếp & hết lô tự xáo trộn | false: lặp lại 1 video
-        MAINTENANCE_POLL_MS: 60000, // Kiểm tra bảo trì Firebase mỗi 60 giây (nếu có gắn FIREBASE_URL)
+        AUTO_NEXT_ON_END: true,   // true: hết video tự chuyển tiếp & hết lô tự xáo trộn vòng mới
+        SYNC_POLL_MS: 20000,      // Đồng bộ trạng thái maintenance & active_batch từ Firebase mỗi 20 giây
         KEY_COOLDOWN_MS: 220,
         WHEEL_COOLDOWN_MS: 420,
         SWIPE_THRESHOLD_PX: 50
       };
 
       // =======================================================================
-      // 2. XỬ LÝ TRÌNH PHÁT (DUY NHẤT 1 THẺ <video>)
+      // 2. TRÌNH PHÁT VIDEO (DUY NHẤT 1 THẺ <video>)
       // =======================================================================
       const el = {
         maintenanceScreen: document.getElementById("maintenance-screen"),
@@ -728,6 +725,7 @@
 
       const state = {
         batches: [],
+        activeBatchId: "",
         currentBatchIndex: 0,
         playlist: [],
         currentIndex: 0,
@@ -786,7 +784,7 @@
         el.toast.textContent = msg;
         el.toast.classList.remove("hidden");
         clearTimeout(state.toastTimer);
-        state.toastTimer = setTimeout(() => el.toast.classList.add("hidden"), ms || 2200);
+        state.toastTimer = setTimeout(() => el.toast.classList.add("hidden"), ms || 2400);
       }
 
       function showCenterFeedback(type) {
@@ -813,10 +811,6 @@
         state.hintTimer = setTimeout(() => el.remoteHint.classList.add("faded"), 6500);
       }
 
-      function hasFirebaseUrl() {
-        return Boolean(FIREBASE_URL && FIREBASE_URL.trim() && FIREBASE_URL.indexOf("TEN-PROJECT") === -1);
-      }
-
       async function fetchFirebaseData() {
         const sep = FIREBASE_URL.indexOf("?") === -1 ? "?" : "&";
         const res = await fetch(FIREBASE_URL + sep + "_t=" + Date.now(), { cache: "no-store" });
@@ -825,28 +819,36 @@
       }
 
       async function loadAppData() {
-        if (hasFirebaseUrl()) {
-          try {
-            const remote = await fetchFirebaseData();
-            if (remote && typeof remote === "object") return remote;
-          } catch (_) {}
+        try {
+          const remote = await fetchFirebaseData();
+          if (remote && typeof remote === "object") {
+            return { data: remote, source: "firebase" };
+          }
+        } catch (err) {
+          console.warn("[TikTokTV] Không tải được Firebase, dùng dữ liệu dự phòng:", err);
         }
-        return LOCAL_DATA;
+        return { data: FALLBACK_DATA, source: "fallback" };
       }
 
       function normalizeData(raw) {
         const obj = raw && typeof raw === "object" ? raw : {};
         const maintenance = Boolean(obj.maintenance);
-        const rawBatches = Array.isArray(obj.batches)
-          ? obj.batches
-          : obj.batches && typeof obj.batches === "object"
-          ? Object.values(obj.batches)
-          : [];
+        const activeBatch = typeof obj.active_batch === "string" ? obj.active_batch.trim() : "";
 
-        const batches = rawBatches
-          .filter((b) => b && typeof b === "object")
-          .map((b, idx) => {
-            const name = typeof b.name === "string" && b.name.trim() ? b.name.trim() : "Lô " + (idx + 1);
+        let entries = [];
+        if (Array.isArray(obj.batches)) {
+          entries = obj.batches.map((b, idx) => ({ key: "Lo_" + (idx + 1), val: b }));
+        } else if (obj.batches && typeof obj.batches === "object") {
+          entries = Object.keys(obj.batches).map((k) => ({ key: k, val: obj.batches[k] }));
+        }
+
+        const batches = entries
+          .filter((e) => e.val && typeof e.val === "object")
+          .map((e, idx) => {
+            const b = e.val;
+            const id = typeof b.id === "string" && b.id.trim() ? b.id.trim() : e.key;
+            const name = typeof b.name === "string" && b.name.trim() ? b.name.trim() : id || "Lô " + (idx + 1);
+
             const rawVideos = Array.isArray(b.videos)
               ? b.videos
               : b.videos && typeof b.videos === "object"
@@ -865,11 +867,24 @@
               })
               .filter(Boolean);
 
-            return { name, videos };
+            return { id, name, videos };
           })
           .filter((b) => b.videos.length > 0);
 
-        return { maintenance, batches };
+        return { maintenance, activeBatch, batches };
+      }
+
+      function findActiveBatchIndex(batches, activeBatch) {
+        if (!batches.length) return -1;
+        if (activeBatch) {
+          const target = activeBatch.toLowerCase();
+          for (let i = 0; i < batches.length; i++) {
+            if (batches[i].id.toLowerCase() === target || batches[i].name.toLowerCase() === target) {
+              return i;
+            }
+          }
+        }
+        return batches.length - 1;
       }
 
       function setMaintenanceMode(enabled) {
@@ -908,7 +923,7 @@
         const batch = getCurrentBatch();
         const item = getCurrentVideo();
         if (!batch || !item) {
-          showError("Chưa có link video hợp lệ.");
+          showError("Chưa có link video hợp lệ trong lô này.");
           return;
         }
 
@@ -954,7 +969,7 @@
           state.roundNumber += 1;
           state.playlist = shuffleArray(batch.videos, prevUrl);
           state.currentIndex = 0;
-          showToast("Hết " + batch.name + " • Đã xáo trộn vòng " + state.roundNumber);
+          showToast("Hết " + batch.name + " • Tự động xáo trộn vòng " + state.roundNumber);
         }
         playCurrentVideo();
       }
@@ -1091,8 +1106,9 @@
           if (idx === state.currentBatchIndex) btn.classList.add("is-current");
           if (idx === state.modalFocusIndex) btn.classList.add("is-focused");
 
+          const isDefault = state.activeBatchId && batch.id.toLowerCase() === state.activeBatchId.toLowerCase();
           const left = document.createElement("span");
-          left.textContent = batch.name + (idx === state.batches.length - 1 ? " (Mới nhất)" : "");
+          left.textContent = batch.name + (isDefault ? " (Đang chọn)" : "");
 
           const right = document.createElement("span");
           right.className = "batch-item-meta";
@@ -1252,44 +1268,71 @@
         }, { passive: true });
       }
 
-      function startMaintenancePolling() {
-        if (!SETTINGS.MAINTENANCE_POLL_MS || !hasFirebaseUrl()) return;
+      // Tự đồng bộ trạng thái bảo trì & active_batch từ Firebase (khi admin đổi trên điện thoại)
+      function startFirebaseSync() {
+        if (!SETTINGS.SYNC_POLL_MS) return;
         setInterval(async () => {
           try {
-            const parsed = normalizeData(await fetchFirebaseData());
+            const raw = await fetchFirebaseData();
+            if (!raw || typeof raw !== "object") return;
+            const parsed = normalizeData(raw);
+
             if (parsed.maintenance && !state.isMaintenance) {
               setMaintenanceMode(true);
-            } else if (!parsed.maintenance && state.isMaintenance) {
+              return;
+            }
+
+            if (!parsed.maintenance && state.isMaintenance) {
               setMaintenanceMode(false);
               if (parsed.batches.length > 0) {
                 state.batches = parsed.batches;
-                selectBatch(state.batches.length - 1, false);
+                state.activeBatchId = parsed.activeBatch;
+                selectBatch(findActiveBatchIndex(state.batches, state.activeBatchId), true);
+              }
+              return;
+            }
+
+            if (!parsed.maintenance && parsed.batches.length > 0 && parsed.activeBatch && parsed.activeBatch !== state.activeBatchId) {
+              state.batches = parsed.batches;
+              state.activeBatchId = parsed.activeBatch;
+              const nextIdx = findActiveBatchIndex(state.batches, state.activeBatchId);
+              if (nextIdx >= 0) {
+                selectBatch(nextIdx, true);
               }
             }
           } catch (_) {}
-        }, SETTINGS.MAINTENANCE_POLL_MS);
+        }, SETTINGS.SYNC_POLL_MS);
       }
 
       async function init() {
         bindEvents();
         flashRemoteHint();
-        const parsed = normalizeData(await loadAppData());
+
+        const result = await loadAppData();
+        const parsed = normalizeData(result.data);
+        state.activeBatchId = parsed.activeBatch;
 
         if (parsed.maintenance) {
           setMaintenanceMode(true);
-          startMaintenancePolling();
+          startFirebaseSync();
           return;
         }
 
         setMaintenanceMode(false);
         if (parsed.batches.length === 0) {
-          showError("Chưa có video nào trong danh sách.");
+          showError("Chưa có video nào trong dữ liệu Firebase.");
           return;
         }
 
         state.batches = parsed.batches;
-        selectBatch(state.batches.length - 1, false);
-        startMaintenancePolling();
+        const startIdx = findActiveBatchIndex(state.batches, state.activeBatchId);
+        selectBatch(startIdx >= 0 ? startIdx : 0, false);
+
+        if (result.source === "fallback") {
+          showToast("Không kết nối được Firebase • Đang chạy dữ liệu mẫu", 3000);
+        }
+
+        startFirebaseSync();
       }
 
       document.addEventListener("DOMContentLoaded", init);
