@@ -651,9 +651,6 @@
       const FIREBASE_URL =
         "https://tiktok-tv-6e5b2-default-rtdb.asia-southeast1.firebasedatabase.app/tiktok_tv.json";
 
-      // Google Drive API v3 key (giới hạn chỉ dùng cho Google Drive API & domain github.io)
-      const GOOGLE_DRIVE_API_KEY = "AIzaSyBDofQG2Ac_bV_KmMLx6RiDO8wQEOOAdqg";
-
       // Dữ liệu dự phòng nếu Firebase chưa khởi tạo hoặc tạm thời mất kết nối
       const FALLBACK_DATA = {
         maintenance: false,
@@ -833,29 +830,8 @@
         return { data: FALLBACK_DATA, source: "fallback" };
       }
 
-      function extractGoogleDriveFileId(rawUrl) {
-        const u = rawUrl.trim();
-        const mApi = u.match(/googleapis\.com\/drive\/v3\/files\/([a-zA-Z0-9_-]+)/);
-        if (mApi) return mApi[1];
-        const mFile = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-        if (mFile) return mFile[1];
-        const mQuery = u.match(/(?:drive\.google\.com|drive\.usercontent\.google\.com)\/[^#]*[?&]id=([a-zA-Z0-9_-]+)/);
-        if (mQuery) return mQuery[1];
-        return null;
-      }
-
       function normalizeVideoUrl(rawUrl) {
-        const u = rawUrl.trim();
-        const fileId = extractGoogleDriveFileId(u);
-        if (fileId && GOOGLE_DRIVE_API_KEY) {
-          return (
-            "https://www.googleapis.com/drive/v3/files/" +
-            encodeURIComponent(fileId) +
-            "?alt=media&key=" +
-            encodeURIComponent(GOOGLE_DRIVE_API_KEY)
-          );
-        }
-        return u;
+        return rawUrl.trim();
       }
 
       function normalizeData(raw) {
@@ -1203,11 +1179,12 @@
           const errCode = el.video.error ? el.video.error.code : 0;
           console.warn("[TikTokTV] Video error code:", errCode, el.video.src);
           state.consecutiveErrors += 1;
-          if (state.consecutiveErrors >= state.playlist.length) {
+          const maxRetries = Math.min(3, state.playlist.length);
+          if (state.consecutiveErrors >= maxRetries) {
             const detail =
               errCode === 3 || errCode === 4
-                ? "Trình duyệt hiện tại chưa hỗ trợ codec video (HEVC/H.265) hoặc link bị giới hạn. Hãy mở thử trên Android TV / điện thoại."
-                : "Không tải được video trong lô này (mã lỗi " + errCode + "). Kiểm tra lại quyền chia sẻ Google Drive hoặc mạng.";
+                ? "Trình duyệt hiện tại chưa hỗ trợ codec video (HEVC/H.265). Hãy mở bằng Chrome / Edge / điện thoại / Android TV."
+                : "Không tải được video (mã lỗi " + errCode + "). Kiểm tra lại mạng rồi bấm Thử lại.";
             showError(detail);
             return;
           }
