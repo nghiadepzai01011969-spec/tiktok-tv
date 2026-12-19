@@ -2,24 +2,41 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0a0d" />
-  <title>Quản trị TikTok TV</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TikTok TV Admin" />
+  <title>TikTok TV Admin</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <style>
     :root {
       --bg: #0a0a0d;
-      --card: #15151a;
-      --card-2: #1d1d24;
-      --border: rgba(255, 255, 255, 0.1);
+      --bg-elev: #121218;
+      --card: #15151c;
+      --card-2: #1d1d26;
+      --card-3: #252532;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
       --text: #ffffff;
-      --muted: rgba(255, 255, 255, 0.65);
+      --text-2: rgba(255, 255, 255, 0.82);
+      --muted: rgba(255, 255, 255, 0.56);
       --accent: #fe2c55;
-      --accent-soft: rgba(254, 44, 85, 0.16);
+      --accent-dark: #d91c44;
+      --accent-soft: rgba(254, 44, 85, 0.15);
+      --cyan: #25f4ee;
+      --cyan-soft: rgba(37, 244, 238, 0.13);
       --green: #22c55e;
       --green-soft: rgba(34, 197, 94, 0.15);
       --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.16);
+      --amber-soft: rgba(245, 158, 11, 0.15);
       --radius: 16px;
+      --radius-sm: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --nav-height: 68px;
     }
 
     * {
@@ -29,97 +46,253 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      min-height: 100vh;
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      padding: 16px 14px 36px;
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(37, 244, 238, 0.06), transparent 42%),
+        radial-gradient(circle at 88% 4%, rgba(254, 44, 85, 0.07), transparent 44%);
+      background-attachment: fixed;
     }
 
     .hidden { display: none !important; }
 
-    .container {
-      width: 100%;
-      max-width: 480px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+    /* Top App Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(10, 10, 13, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding-top: var(--safe-top);
     }
 
-    /* Header */
-    .header {
+    .topbar-inner {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 4px 2px;
     }
 
     .brand {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
     }
 
-    .brand h1 {
-      font-size: 21px;
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: -0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .status-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--amber);
+      flex-shrink: 0;
     }
 
     .status-pill.is-ok { color: var(--green); }
-    .status-pill.is-ok .status-dot { background: var(--green); }
+    .status-pill.is-ok .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    }
     .status-pill.is-err { color: var(--accent); }
     .status-pill.is-err .status-dot { background: var(--accent); }
 
-    .header-actions {
+    .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
-    .icon-btn {
-      height: 38px;
-      padding: 0 12px;
+    .chip-btn {
+      height: 36px;
+      padding: 0 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
-    .icon-btn:active { transform: scale(0.96); }
+    .chip-btn:active { transform: scale(0.95); }
+    .chip-btn.icon-only { width: 36px; padding: 0; }
+    .chip-btn.accent-tint {
+      border-color: rgba(37, 244, 238, 0.3);
+      color: var(--cyan);
+      background: var(--cyan-soft);
+    }
 
-    /* Thống kê nhanh */
+    .spin {
+      animation: spin360 0.8s linear infinite;
+    }
+
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Main Content Container */
+    .app-main {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 14px calc(var(--nav-height) + var(--safe-bottom) + 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeSlide 0.18s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Alert Banner */
+    .alert-box {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #fde68a;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .alert-box.error {
+      background: var(--accent-soft);
+      border-color: rgba(254, 44, 85, 0.42);
+      color: #fecdd3;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .card-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--card-2);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+    }
+
+    .card-icon.pink { color: var(--accent); background: var(--accent-soft); border-color: rgba(254, 44, 85, 0.28); }
+    .card-icon.cyan { color: var(--cyan); background: var(--cyan-soft); border-color: rgba(37, 244, 238, 0.25); }
+    .card-icon.green { color: var(--green); background: var(--green-soft); border-color: rgba(34, 197, 94, 0.28); }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    /* 2x2 Stat Grid */
     .stats-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
@@ -127,82 +300,84 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
+      padding: 13px 14px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
     }
 
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+    }
+
+    .stat-card.accent-pink::after { background: linear-gradient(90deg, var(--accent), transparent); }
+    .stat-card.accent-cyan::after { background: linear-gradient(90deg, var(--cyan), transparent); }
+
     .stat-label {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
-      font-weight: 500;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .stat-value {
-      font-size: 28px;
+      font-size: 27px;
       font-weight: 800;
-      letter-spacing: -0.5px;
+      letter-spacing: -0.6px;
       line-height: 1.15;
     }
 
+    .stat-value.cyan { color: var(--cyan); }
+
     .stat-sub {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .stat-badge {
+    .pill-badge {
       display: inline-flex;
       align-items: center;
+      gap: 6px;
       align-self: flex-start;
-      margin-top: 4px;
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
+      margin-top: 3px;
     }
 
-    .stat-badge.live {
-      background: var(--green-soft);
-      color: var(--green);
+    .pill-badge.live { background: var(--green-soft); color: var(--green); }
+    .pill-badge.maint { background: var(--accent-soft); color: var(--accent); }
+    .pill-badge.cyan { background: var(--cyan-soft); color: var(--cyan); }
+    .pill-badge.amber { background: var(--amber-soft); color: var(--amber); }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
     }
 
-    .stat-badge.maint {
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    /* Card chung */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .card-title {
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .card-desc {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    /* Công tắc bảo trì 1 chạm */
+    /* Switch */
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
     }
 
     .switch {
@@ -213,18 +388,14 @@
       flex-shrink: 0;
     }
 
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+    .switch input { opacity: 0; width: 0; height: 0; }
 
     .slider {
       position: absolute;
       inset: 0;
       border-radius: 999px;
-      background: #2e2e38;
-      border: 1px solid var(--border);
+      background: #2b2b36;
+      border: 1px solid var(--border-strong);
       cursor: pointer;
       transition: background 0.2s ease, border-color 0.2s ease;
     }
@@ -238,6 +409,7 @@
       top: 3px;
       border-radius: 50%;
       background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
       transition: transform 0.2s ease;
     }
 
@@ -251,11 +423,147 @@
     }
 
     .switch input:disabled + .slider {
-      opacity: 0.55;
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
-    /* Danh sách chọn lô */
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      width: 100%;
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .input, .textarea {
+      width: 100%;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 11px 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 70px;
+      line-height: 1.45;
+    }
+
+    .input:focus, .textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(37, 244, 238, 0.12);
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-chip {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text-2);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-chip:active {
+      transform: scale(0.96);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s ease, transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(254, 44, 85, 0.25);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, var(--cyan), #13c9c3);
+      color: #071315;
+      box-shadow: 0 4px 16px rgba(37, 244, 238, 0.2);
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-danger-outline {
+      background: var(--accent-soft);
+      color: #ff6b86;
+      border: 1px solid rgba(254, 44, 85, 0.35);
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      font-size: 13px;
+      padding: 0 12px;
+      border-radius: 10px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    /* Batch Selector Cards (Tab 1) */
     .batch-options {
       display: flex;
       flex-direction: column;
@@ -266,13 +574,13 @@
       width: 100%;
       background: var(--card-2);
       color: var(--text);
-      border: 2px solid transparent;
-      border-radius: 12px;
-      padding: 12px 14px;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 12px 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       cursor: pointer;
       text-align: left;
       transition: border-color 0.15s ease, background 0.15s ease;
@@ -280,7 +588,7 @@
 
     .batch-option.is-selected {
       border-color: var(--accent);
-      background: var(--accent-soft);
+      background: rgba(254, 44, 85, 0.13);
     }
 
     .batch-left {
@@ -288,23 +596,21 @@
       align-items: center;
       gap: 10px;
       min-width: 0;
+      flex: 1;
     }
 
     .radio-dot {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.34);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
 
-    .batch-option.is-selected .radio-dot {
-      border-color: var(--accent);
-    }
-
+    .batch-option.is-selected .radio-dot { border-color: var(--accent); }
     .batch-option.is-selected .radio-dot::after {
       content: "";
       width: 9px;
@@ -313,260 +619,1348 @@
       background: var(--accent);
     }
 
+    .batch-meta-wrap { min-width: 0; flex: 1; }
+
     .batch-name {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .batch-sub-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      flex-wrap: wrap;
     }
 
     .batch-id {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
     }
 
+    .live-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
     .batch-count {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--text);
       background: rgba(255, 255, 255, 0.08);
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 999px;
       flex-shrink: 0;
+      white-space: nowrap;
     }
 
-    /* Nút bấm chính */
-    .btn-primary {
-      width: 100%;
-      height: 48px;
-      border: none;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 15px;
+    .selection-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-elev);
+      border: 1px dashed var(--border-strong);
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+
+    .selection-preview strong { color: var(--cyan); }
+
+    /* Tab 2: Batch Picker Strip & Video List */
+    .batch-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .batch-pills::-webkit-scrollbar { display: none; }
+
+    .batch-pill-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+      background: var(--card-2);
+      color: var(--text-2);
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
-    .btn-primary:active { transform: scale(0.98); }
-    .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+    .batch-pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ffffff;
     }
 
-    .btn-secondary {
-      width: 100%;
-      height: 42px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+    .batch-pill-count {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
     }
 
-    .btn-secondary:active { transform: scale(0.98); }
+    .dirty-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: inline-block;
+    }
 
-    /* Hộp cảnh báo / khởi tạo */
-    .alert-box {
-      background: var(--amber-soft);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 13px;
-      color: #fde68a;
+    .unsaved-bar {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(254, 44, 85, 0.14));
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: var(--radius);
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    .alert-box.error {
-      background: var(--accent-soft);
-      border-color: rgba(254, 44, 85, 0.4);
-      color: #fecdd3;
+    .unsaved-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
-    .endpoint-foot {
+    .video-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .video-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .video-num {
+      min-width: 30px;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .video-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .video-filename {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .video-host {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .video-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mini-icon-btn:active { transform: scale(0.92); }
+    .mini-icon-btn.play { color: var(--cyan); border-color: rgba(37, 244, 238, 0.28); background: var(--cyan-soft); }
+    .mini-icon-btn.del { color: #ff6b86; border-color: rgba(254, 44, 85, 0.28); background: var(--accent-soft); }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      background: var(--bg-elev);
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border);
+    }
+
+    /* Tab 3: Security & Install */
+    .steps-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sub-panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sub-panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .apk-card {
+      background: linear-gradient(145deg, #171722, #121218);
+      border: 1px solid rgba(37, 244, 238, 0.25);
+    }
+
+    .foot-note {
       text-align: center;
       font-size: 11px;
       color: var(--muted);
+      padding: 2px 6px 6px;
+      word-break: break-word;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(14, 14, 19, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      height: var(--nav-height);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 10px;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      position: relative;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-btn.active {
+      color: #ffffff;
+      background: rgba(254, 44, 85, 0.14);
+    }
+
+    .nav-btn.active svg { color: var(--accent); }
+
+    .nav-badge {
+      position: absolute;
+      top: 7px;
+      right: calc(50% - 18px);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 0 2px #0e0e13;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      padding-top: calc(16px + var(--safe-top));
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .preview-player-wrap {
+      width: 100%;
+      background: #000000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 55dvh;
+    }
+
+    .preview-video {
+      width: 100%;
+      max-height: 55dvh;
+      display: block;
+      background: #000;
+    }
+
+    .preview-url-box {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
       word-break: break-all;
-      padding: 4px 8px;
+      max-height: 68px;
+      overflow-y: auto;
+    }
+
+    /* Full-screen PIN Lock Overlay */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #0a0a0d;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(37, 244, 238, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(254, 44, 85, 0.1), transparent 45%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+      overflow-y: auto;
+    }
+
+    .pin-shell {
+      width: 100%;
+      max-width: 330px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .pin-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      box-shadow: 0 8px 26px rgba(254, 44, 85, 0.22);
+    }
+
+    .pin-title {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .pin-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: -10px;
+    }
+
+    .pin-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 24px;
+    }
+
+    .pin-dots.shake {
+      animation: shakeX 0.35s ease;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: transparent;
+      transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      transform: scale(1.1);
+      box-shadow: 0 0 10px rgba(37, 244, 238, 0.55);
+    }
+
+    .pin-dot.opt {
+      opacity: 0.45;
+      border-style: dashed;
+    }
+
+    .pin-dot.opt.filled {
+      opacity: 1;
+      border-style: solid;
+    }
+
+    .pin-error {
+      min-height: 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .keypad {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      justify-items: center;
+    }
+
+    .key-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .key-btn:active {
+      transform: scale(0.92);
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .key-btn.action-key {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      background: transparent;
+      border-color: var(--border);
     }
 
     /* Toast */
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 20px;
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 14px);
       transform: translateX(-50%);
-      z-index: 999;
-      background: #22222b;
+      z-index: 300;
+      background: #20202b;
       color: #ffffff;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
       padding: 10px 18px;
       font-size: 13px;
       font-weight: 600;
-      max-width: 92vw;
+      max-width: calc(100vw - 28px);
       text-align: center;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
     }
 
-    .toast.ok { border-color: rgba(34, 197, 94, 0.6); }
-    .toast.err { border-color: rgba(254, 44, 85, 0.7); }
+    .toast.ok { border-color: rgba(34, 197, 94, 0.65); }
+    .toast.err { border-color: rgba(254, 44, 85, 0.72); }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.7); }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
+  <!-- Sticky Top App Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
       <div class="brand">
-        <h1>TikTok TV Admin</h1>
-        <div id="status-pill" class="status-pill">
-          <span class="status-dot"></span>
-          <span id="status-text">Đang kết nối Firebase...</span>
+        <img class="brand-icon" src="./icon.svg" alt="TikTok TV Admin" width="36" height="36" />
+        <div class="brand-meta">
+          <div class="brand-title">TikTok TV Admin</div>
+          <div id="status-pill" class="status-pill">
+            <span class="status-dot"></span>
+            <span id="status-text">Đang kết nối Firebase...</span>
+          </div>
         </div>
       </div>
-      <div class="header-actions">
-        <button id="btn-refresh" class="icon-btn" type="button" title="Tải lại từ Firebase">↻ Tải lại</button>
-        <a class="icon-btn" href="./index.html">Mở TV</a>
+      <div class="topbar-actions">
+        <button id="btn-top-lock" class="chip-btn icon-only hidden" type="button" title="Khóa ứng dụng" aria-label="Khóa ứng dụng">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </button>
+        <button id="btn-refresh" class="chip-btn icon-only" type="button" title="Tải lại từ Firebase" aria-label="Tải lại từ Firebase">
+          <svg id="refresh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+        <a class="chip-btn accent-tint" href="./index.html">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Mở TV</span>
+        </a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Cảnh báo khi Firebase trống hoặc lỗi kết nối -->
-    <div id="alert-box" class="alert-box hidden">
+  <main class="app-main">
+    <!-- Global Alert Banner -->
+    <div id="alert-box" class="alert-box hidden" role="alert">
       <span id="alert-text"></span>
-      <button id="btn-init-sample" class="btn-primary hidden" type="button">
-        Khởi tạo dữ liệu mẫu lên Firebase
-      </button>
     </div>
 
-    <!-- Thống kê nhanh -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-label">Video trong lô hiện tại</span>
-        <span id="stat-video-count" class="stat-value">0</span>
-        <span id="stat-batch-name" class="stat-sub">Chưa chọn lô</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Trạng thái phát TV</span>
-        <span id="stat-mode-badge" class="stat-badge live">Đang hoạt động</span>
-        <span id="stat-total-batches" class="stat-sub">0 lô trên Firebase</span>
-      </div>
-    </section>
-
-    <!-- Nút gạt 1 chạm Bật/Tắt bảo trì -->
-    <section class="card">
-      <div class="toggle-row">
-        <div>
-          <div class="card-title">Chế độ bảo trì</div>
-          <div class="card-desc">Gạt để bật/tắt ngay màn hình bảo trì trên toàn bộ TV.</div>
+    <!-- ==================== TAB 1: ĐIỀU KHIỂN (DASHBOARD) ==================== -->
+    <section id="tab-dashboard" class="tab-pane" aria-label="Điều khiển">
+      <!-- 2x2 Big Stat Cards -->
+      <div class="stats-grid">
+        <div class="stat-card accent-pink">
+          <span class="stat-label">Video lô đang phát</span>
+          <span id="stat-active-videos" class="stat-value">0</span>
+          <span id="stat-active-batch-name" class="stat-sub">Chưa chọn lô</span>
         </div>
-        <label class="switch" aria-label="Bật hoặc tắt chế độ bảo trì">
-          <input id="toggle-maintenance" type="checkbox" />
-          <span class="slider"></span>
-        </label>
+        <div class="stat-card accent-cyan">
+          <span class="stat-label">Tổng tất cả video</span>
+          <span id="stat-total-videos" class="stat-value cyan">0</span>
+          <span class="stat-sub">Trên toàn bộ các lô</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Tổng số lô</span>
+          <span id="stat-total-batches" class="stat-value">0</span>
+          <span id="stat-last-sync" class="stat-sub">Đang đồng bộ...</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Trạng thái TV</span>
+          <span id="stat-mode-badge" class="pill-badge live">
+            <span class="pulse-dot"></span>
+            <span>Đang phát</span>
+          </span>
+          <span id="stat-mode-sub" class="stat-sub">Hoạt động bình thường</span>
+        </div>
+      </div>
+
+      <!-- 1-Tap Maintenance Mode + Custom Message -->
+      <div class="card">
+        <div class="toggle-row">
+          <div class="card-title-row">
+            <span class="card-icon pink">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+            </span>
+            <div>
+              <div class="card-title">Chế độ bảo trì (1 chạm)</div>
+              <div class="card-desc">Bật/tắt ngay màn hình bảo trì trên toàn bộ TV.</div>
+            </div>
+          </div>
+          <label class="switch" aria-label="Bật hoặc tắt chế độ bảo trì">
+            <input id="toggle-maintenance" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label class="field-label" for="input-maint-msg">
+            <span>Thông báo hiển thị khi bảo trì</span>
+            <span class="field-hint">Lưu trên /tiktok_tv_admin</span>
+          </label>
+          <textarea id="input-maint-msg" class="textarea" rows="2" placeholder="Hệ thống đang bảo trì, vui lòng quay lại sau."></textarea>
+          <div class="preset-chips">
+            <button class="preset-chip" type="button" data-maint-preset="Hệ thống đang bảo trì, vui lòng quay lại sau.">Mặc định</button>
+            <button class="preset-chip" type="button" data-maint-preset="Đang cập nhật lô video mới, TV sẽ phát lại sau ít phút.">Cập nhật video</button>
+            <button class="preset-chip" type="button" data-maint-preset="TV đang tạm nghỉ bảo dưỡng, hẹn gặp lại bạn!">Tạm nghỉ</button>
+          </div>
+        </div>
+
+        <button id="btn-save-maint-msg" class="btn btn-secondary btn-sm" type="button">
+          Lưu thông báo bảo trì
+        </button>
+      </div>
+
+      <!-- Visual Active Batch Selector -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-icon cyan">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+          </span>
+          <div>
+            <div class="card-title">Chọn lô phát mặc định (active_batch)</div>
+            <div class="card-desc">Chọn lô rồi bấm "Lưu lô phát" để TV tự chuyển ngay.</div>
+          </div>
+        </div>
+
+        <div id="batch-options" class="batch-options"></div>
+
+        <div id="selection-preview" class="selection-preview hidden">
+          <span id="selection-preview-label">Đang chọn</span>
+          <strong id="selection-preview-count">0 video</strong>
+        </div>
+
+        <button id="btn-save-batch" class="btn btn-primary" type="button" disabled>
+          Lưu lô phát
+        </button>
       </div>
     </section>
 
-    <!-- Chọn lô phát (active_batch) & Lưu thay đổi -->
-    <section class="card">
-      <div>
-        <div class="card-title">Chọn lô phát trên TV (active_batch)</div>
-        <div class="card-desc">Chọn lô muốn phát mặc định rồi bấm Lưu thay đổi.</div>
+    <!-- ==================== TAB 2: QUẢN LÝ LÔ & VIDEO ==================== -->
+    <section id="tab-batches" class="tab-pane hidden" aria-label="Quản lý Lô và Video">
+      <!-- Unsaved Changes Banner -->
+      <div id="unsaved-bar" class="unsaved-bar hidden">
+        <div class="unsaved-title">
+          <span class="dirty-dot"></span>
+          <span id="unsaved-summary">Có thay đổi chưa lưu lên Firebase</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-discard-draft" class="btn btn-secondary btn-sm" type="button">Hoàn tác</button>
+          <button id="btn-save-batches-db" class="btn btn-primary btn-sm" type="button">Lưu lên Firebase</button>
+        </div>
       </div>
 
-      <div id="batch-options" class="batch-options"></div>
+      <!-- Pick Batch / Create / Rename -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-icon cyan">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </span>
+          <div>
+            <div class="card-title">Chọn lô cần quản lý</div>
+            <div class="card-desc">Chạm để xem danh sách video, thêm link hoặc đổi tên lô.</div>
+          </div>
+        </div>
 
-      <button id="btn-save" class="btn-primary" type="button" disabled>
-        Lưu thay đổi
+        <div id="manage-batch-pills" class="batch-pills"></div>
+
+        <div class="btn-row">
+          <button id="btn-open-new-batch" class="btn btn-secondary btn-sm" type="button">
+            + Tạo lô mới
+          </button>
+          <button id="btn-open-rename-batch" class="btn btn-secondary btn-sm" type="button">
+            Đổi tên lô
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Video URLs -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-icon pink">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+          </span>
+          <div>
+            <div class="card-title">Thêm link video vào <span id="add-target-batch-name">lô</span></div>
+            <div class="card-desc">Dán link video trực tiếp (.mp4), mỗi dòng 1 đường dẫn.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <textarea id="input-new-urls" class="textarea" rows="3" placeholder="https://github.com/.../video_1.mp4&#10;https://github.com/.../video_2.mp4"></textarea>
+          <div class="field-label">
+            <span id="new-urls-count" class="field-hint">0 link hợp lệ</span>
+            <span class="field-hint">Tự bỏ qua dòng trống & link trùng</span>
+          </div>
+        </div>
+
+        <button id="btn-add-urls" class="btn btn-cyan btn-sm" type="button">
+          + Thêm vào danh sách lô
+        </button>
+      </div>
+
+      <!-- Video List -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="manage-list-title">Danh sách video</div>
+            <div class="card-desc" id="manage-list-sub">0 video trong lô này</div>
+          </div>
+        </div>
+
+        <input id="input-video-search" class="input" type="search" placeholder="Tìm nhanh theo tên file video..." autocomplete="off" />
+
+        <div id="video-list" class="video-list"></div>
+
+        <button id="btn-load-more-videos" class="btn btn-secondary btn-sm hidden" type="button">
+          Xem thêm video
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BẢO MẬT & CÀI APP ==================== -->
+    <section id="tab-security" class="tab-pane hidden" aria-label="Bảo mật và Cài App">
+      <!-- Admin PIN Lock -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-row">
+            <span class="card-icon pink">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </span>
+            <div>
+              <div class="card-title">Quyền Admin — Khóa mã PIN</div>
+              <div class="card-desc">Bảo vệ bảng quản trị bằng PIN 4–6 số (mã hóa SHA-256).</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="pin-status-badge" class="pill-badge amber">
+          <span class="pulse-dot"></span>
+          <span>Chưa đặt mã PIN</span>
+        </div>
+
+        <!-- Mode A: Set new PIN -->
+        <div id="pin-setup-panel" class="sub-panel">
+          <div class="sub-panel-title">Thiết lập mã PIN mới</div>
+          <div class="field">
+            <label class="field-label" for="input-pin-new">Mã PIN (4–6 chữ số)</label>
+            <input id="input-pin-new" class="input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Ví dụ: 1234" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="input-pin-confirm">Nhập lại mã PIN</label>
+            <input id="input-pin-confirm" class="input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Nhập lại giống ở trên" autocomplete="new-password" />
+          </div>
+          <button id="btn-set-pin" class="btn btn-primary btn-sm" type="button">
+            Bật khóa mã PIN
+          </button>
+        </div>
+
+        <!-- Mode B: Manage existing PIN -->
+        <div id="pin-manage-panel" class="stack hidden">
+          <button id="btn-lock-now" class="btn btn-cyan btn-sm" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Khóa ngay lập tức</span>
+          </button>
+
+          <div class="sub-panel">
+            <div class="sub-panel-title">Đổi mã PIN</div>
+            <input id="input-pin-curr-change" class="input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN hiện tại" autocomplete="current-password" />
+            <input id="input-pin-next" class="input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN mới (4–6 số)" autocomplete="new-password" />
+            <input id="input-pin-next-confirm" class="input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Xác nhận mã PIN mới" autocomplete="new-password" />
+            <button id="btn-change-pin" class="btn btn-secondary btn-sm" type="button">Cập nhật mã PIN</button>
+          </div>
+
+          <div class="sub-panel">
+            <div class="sub-panel-title">Gỡ bỏ mã PIN</div>
+            <input id="input-pin-curr-remove" class="input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Nhập mã PIN hiện tại để xác nhận" autocomplete="current-password" />
+            <button id="btn-remove-pin" class="btn btn-danger-outline btn-sm" type="button">Tắt khóa mã PIN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1-Tap PWA Install & iOS Guide -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-icon cyan">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+          </span>
+          <div>
+            <div class="card-title">Cài App Web lên màn hình chính (PWA)</div>
+            <div class="card-desc">Mở toàn màn hình mượt như ứng dụng gốc, không cần CH Play.</div>
+          </div>
+        </div>
+
+        <div id="pwa-status-badge" class="pill-badge cyan">
+          <span class="pulse-dot"></span>
+          <span id="pwa-status-text">Sẵn sàng cài đặt PWA</span>
+        </div>
+
+        <button id="btn-pwa-install" class="btn btn-primary" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Cài app lên màn hình chính</span>
+        </button>
+
+        <div id="pwa-fallback-hint" class="card-desc hidden" style="color:#fde68a;"></div>
+
+        <div class="steps-box">
+          <div class="sub-panel-title">Hướng dẫn cài trên iPhone / iPad (Safari)</div>
+          <div class="step-item">
+            <span class="step-num">1</span>
+            <span>Mở trang này bằng trình duyệt <strong>Safari</strong>, chạm nút <strong>Chia sẻ</strong> (ô vuông có mũi tên hướng lên).</span>
+          </div>
+          <div class="step-item">
+            <span class="step-num">2</span>
+            <span>Chọn <strong>"Thêm vào MH chính"</strong> (Add to Home Screen) → chạm <strong>Thêm</strong> để hoàn tất.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Native Android APK Download -->
+      <div class="card apk-card">
+        <div class="card-title-row">
+          <span class="card-icon green">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <rect x="4" y="17" width="16" height="4" rx="1"></rect>
+            </svg>
+          </span>
+          <div>
+            <div class="card-title">Tải App Android gốc (.APK)</div>
+            <div class="card-desc">File cài đặt trực tiếp TikTokTV-Admin.apk dành cho điện thoại Android.</div>
+          </div>
+        </div>
+
+        <a class="btn btn-cyan" href="https://github.com/nghiadepzai01011969-spec/tiktok-tv-admin-app/releases/latest" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Tải TikTokTV-Admin.apk (Mới nhất)</span>
+        </a>
+        <div class="card-desc" style="text-align:center;">
+          Nguồn chính thức: GitHub Releases • Hỗ trợ Android 6.0 trở lên
+        </div>
+      </div>
+    </section>
+
+    <div class="foot-note">TikTok TV Admin PWA • Firebase Realtime Sync</div>
+  </main>
+
+  <!-- Fixed Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="Điều hướng chính">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" type="button" data-tab="dashboard" aria-current="page">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="9" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="5" rx="1.5"></rect>
+          <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+          <rect x="3" y="16" width="7" height="5" rx="1.5"></rect>
+        </svg>
+        <span>Điều khiển</span>
       </button>
-    </section>
-
-    <!-- Nút khởi tạo lại mẫu nếu cần -->
-    <section class="card">
-      <div>
-        <div class="card-title">Khởi tạo / Đặt lại JSON mẫu</div>
-        <div class="card-desc">Ghi cấu trúc chuẩn (maintenance, active_batch: Lo_1, batches mẫu) lên nhánh /tiktok_tv.json.</div>
-      </div>
-      <button id="btn-reset-sample" class="btn-secondary" type="button">
-        Gửi JSON mẫu lên Firebase
+      <button class="nav-btn" type="button" data-tab="batches">
+        <span id="nav-dirty-badge" class="nav-badge hidden"></span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+        <span>Lô &amp; Video</span>
       </button>
-    </section>
+      <button class="nav-btn" type="button" data-tab="security">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        <span>Bảo mật &amp; App</span>
+      </button>
+    </div>
+  </nav>
 
-    <div class="endpoint-foot" id="endpoint-foot"></div>
+  <!-- Video Preview Modal -->
+  <div id="modal-preview" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="preview-title" class="modal-title">Xem trước video</div>
+        <button id="btn-close-preview" class="modal-close" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <div class="preview-player-wrap">
+        <video id="preview-video" class="preview-video" controls playsinline webkit-playsinline preload="metadata"></video>
+      </div>
+      <div id="preview-error-note" class="card-desc hidden" style="color:#fecdd3;">
+        Trình duyệt không phát được định dạng video này hoặc link lỗi. Bạn có thể mở link gốc bên dưới.
+      </div>
+      <div id="preview-url-text" class="preview-url-box"></div>
+      <div class="btn-row">
+        <button id="btn-copy-preview-url" class="btn btn-secondary btn-sm" type="button">Sao chép link</button>
+        <a id="btn-open-preview-url" class="btn btn-cyan btn-sm" href="#" target="_blank" rel="noopener noreferrer">Mở link gốc</a>
+      </div>
+    </div>
   </div>
 
+  <!-- Create / Rename Batch Modal -->
+  <div id="modal-batch-form" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batch-form-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="batch-form-title" class="modal-title">Tạo lô mới</div>
+        <button id="btn-close-batch-form" class="modal-close" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <div id="batch-id-field" class="field">
+        <label class="field-label" for="input-batch-id">Mã lô (ID không dấu)</label>
+        <input id="input-batch-id" class="input" type="text" placeholder="Ví dụ: Lo_7" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="input-batch-name">Tên hiển thị trên TV</label>
+        <input id="input-batch-name" class="input" type="text" placeholder="Ví dụ: Lô 7" autocomplete="off" />
+      </div>
+      <div class="btn-row">
+        <button id="btn-cancel-batch-form" class="btn btn-secondary btn-sm" type="button">Hủy</button>
+        <button id="btn-submit-batch-form" class="btn btn-primary btn-sm" type="button">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Save Batches Modal -->
+  <div id="modal-confirm-save" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-save-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="confirm-save-title" class="modal-title">Xác nhận lưu lên Firebase</div>
+        <button id="btn-close-confirm-save" class="modal-close" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <div id="confirm-save-body" class="card-desc" style="color:var(--text-2);font-size:13.5px;white-space:pre-line;"></div>
+      <div class="btn-row">
+        <button id="btn-cancel-confirm-save" class="btn btn-secondary btn-sm" type="button">Hủy</button>
+        <button id="btn-do-confirm-save" class="btn btn-primary btn-sm" type="button">Lưu ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen PIN Lock Overlay -->
+  <div id="pin-overlay" class="pin-overlay hidden" role="dialog" aria-modal="true" aria-label="Mở khóa mã PIN quản trị">
+    <div class="pin-shell">
+      <img class="pin-logo" src="./icon.svg" alt="TikTok TV Admin" width="64" height="64" />
+      <div class="pin-title">Quản trị TikTok TV</div>
+      <div class="pin-subtitle">Nhập mã PIN (4–6 số) để mở khóa</div>
+
+      <div id="pin-dots" class="pin-dots" aria-live="polite">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot opt"></span>
+        <span class="pin-dot opt"></span>
+      </div>
+
+      <div id="pin-error" class="pin-error"></div>
+
+      <div class="keypad" id="pin-keypad">
+        <button class="key-btn" type="button" data-key="1">1</button>
+        <button class="key-btn" type="button" data-key="2">2</button>
+        <button class="key-btn" type="button" data-key="3">3</button>
+        <button class="key-btn" type="button" data-key="4">4</button>
+        <button class="key-btn" type="button" data-key="5">5</button>
+        <button class="key-btn" type="button" data-key="6">6</button>
+        <button class="key-btn" type="button" data-key="7">7</button>
+        <button class="key-btn" type="button" data-key="8">8</button>
+        <button class="key-btn" type="button" data-key="9">9</button>
+        <button class="key-btn action-key" type="button" data-key="clear">Xóa hết</button>
+        <button class="key-btn" type="button" data-key="0">0</button>
+        <button class="key-btn action-key" type="button" data-key="back" aria-label="Xóa 1 số">⌫</button>
+      </div>
+
+      <button id="btn-pin-submit" class="btn btn-primary btn-sm" type="button" style="max-width:240px;">
+        Mở khóa
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script>
     (() => {
       "use strict";
 
-      const FIREBASE_URL =
+      const FIREBASE_TV_URL =
         "https://tiktok-tv-6e5b2-default-rtdb.asia-southeast1.firebasedatabase.app/tiktok_tv.json";
+      const FIREBASE_ADMIN_URL =
+        "https://tiktok-tv-6e5b2-default-rtdb.asia-southeast1.firebasedatabase.app/tiktok_tv_admin.json";
 
-      const SAMPLE_DATA = {
-        maintenance: false,
-        active_batch: "Lo_1",
-        batches: [
-          {
-            id: "Lo_1",
-            name: "Lô 1",
-            videos: [
-              "https://drive.google.com/uc?export=download&id=FILE_ID_1",
-              "https://drive.google.com/uc?export=download&id=FILE_ID_2",
-              "https://drive.google.com/uc?export=download&id=FILE_ID_3"
-            ]
-          },
-          {
-            id: "Lo_2",
-            name: "Lô 2",
-            videos: [
-              "https://drive.google.com/uc?export=download&id=FILE_ID_4",
-              "https://drive.google.com/uc?export=download&id=FILE_ID_5"
-            ]
-          }
-        ]
-      };
+      const PIN_SESSION_KEY = "tiktok_tv_admin_unlocked_hash_v1";
+      const PIN_HINT_KEY = "tiktok_tv_admin_has_pin_v1";
+      const PAGE_SIZE = 50;
 
       const el = {
         statusPill: document.getElementById("status-pill"),
         statusText: document.getElementById("status-text"),
+        btnTopLock: document.getElementById("btn-top-lock"),
         btnRefresh: document.getElementById("btn-refresh"),
+        refreshIcon: document.getElementById("refresh-icon"),
         alertBox: document.getElementById("alert-box"),
         alertText: document.getElementById("alert-text"),
-        btnInitSample: document.getElementById("btn-init-sample"),
-        statVideoCount: document.getElementById("stat-video-count"),
-        statBatchName: document.getElementById("stat-batch-name"),
-        statModeBadge: document.getElementById("stat-mode-badge"),
+
+        // Tabs
+        panes: {
+          dashboard: document.getElementById("tab-dashboard"),
+          batches: document.getElementById("tab-batches"),
+          security: document.getElementById("tab-security")
+        },
+        navBtns: Array.from(document.querySelectorAll(".nav-btn")),
+        navDirtyBadge: document.getElementById("nav-dirty-badge"),
+
+        // Tab 1
+        statActiveVideos: document.getElementById("stat-active-videos"),
+        statActiveBatchName: document.getElementById("stat-active-batch-name"),
+        statTotalVideos: document.getElementById("stat-total-videos"),
         statTotalBatches: document.getElementById("stat-total-batches"),
+        statLastSync: document.getElementById("stat-last-sync"),
+        statModeBadge: document.getElementById("stat-mode-badge"),
+        statModeSub: document.getElementById("stat-mode-sub"),
         toggleMaintenance: document.getElementById("toggle-maintenance"),
+        inputMaintMsg: document.getElementById("input-maint-msg"),
+        btnSaveMaintMsg: document.getElementById("btn-save-maint-msg"),
+        presetBtns: Array.from(document.querySelectorAll("[data-maint-preset]")),
         batchOptions: document.getElementById("batch-options"),
-        btnSave: document.getElementById("btn-save"),
-        btnResetSample: document.getElementById("btn-reset-sample"),
-        endpointFoot: document.getElementById("endpoint-foot"),
+        selectionPreview: document.getElementById("selection-preview"),
+        selectionPreviewLabel: document.getElementById("selection-preview-label"),
+        selectionPreviewCount: document.getElementById("selection-preview-count"),
+        btnSaveBatch: document.getElementById("btn-save-batch"),
+
+        // Tab 2
+        unsavedBar: document.getElementById("unsaved-bar"),
+        unsavedSummary: document.getElementById("unsaved-summary"),
+        btnDiscardDraft: document.getElementById("btn-discard-draft"),
+        btnSaveBatchesDb: document.getElementById("btn-save-batches-db"),
+        manageBatchPills: document.getElementById("manage-batch-pills"),
+        btnOpenNewBatch: document.getElementById("btn-open-new-batch"),
+        btnOpenRenameBatch: document.getElementById("btn-open-rename-batch"),
+        addTargetBatchName: document.getElementById("add-target-batch-name"),
+        inputNewUrls: document.getElementById("input-new-urls"),
+        newUrlsCount: document.getElementById("new-urls-count"),
+        btnAddUrls: document.getElementById("btn-add-urls"),
+        manageListTitle: document.getElementById("manage-list-title"),
+        manageListSub: document.getElementById("manage-list-sub"),
+        inputVideoSearch: document.getElementById("input-video-search"),
+        videoList: document.getElementById("video-list"),
+        btnLoadMoreVideos: document.getElementById("btn-load-more-videos"),
+
+        // Tab 3
+        pinStatusBadge: document.getElementById("pin-status-badge"),
+        pinSetupPanel: document.getElementById("pin-setup-panel"),
+        pinManagePanel: document.getElementById("pin-manage-panel"),
+        inputPinNew: document.getElementById("input-pin-new"),
+        inputPinConfirm: document.getElementById("input-pin-confirm"),
+        btnSetPin: document.getElementById("btn-set-pin"),
+        btnLockNow: document.getElementById("btn-lock-now"),
+        inputPinCurrChange: document.getElementById("input-pin-curr-change"),
+        inputPinNext: document.getElementById("input-pin-next"),
+        inputPinNextConfirm: document.getElementById("input-pin-next-confirm"),
+        btnChangePin: document.getElementById("btn-change-pin"),
+        inputPinCurrRemove: document.getElementById("input-pin-curr-remove"),
+        btnRemovePin: document.getElementById("btn-remove-pin"),
+        pwaStatusBadge: document.getElementById("pwa-status-badge"),
+        pwaStatusText: document.getElementById("pwa-status-text"),
+        btnPwaInstall: document.getElementById("btn-pwa-install"),
+        pwaFallbackHint: document.getElementById("pwa-fallback-hint"),
+
+        // Modals
+        modalPreview: document.getElementById("modal-preview"),
+        previewTitle: document.getElementById("preview-title"),
+        previewVideo: document.getElementById("preview-video"),
+        previewErrorNote: document.getElementById("preview-error-note"),
+        previewUrlText: document.getElementById("preview-url-text"),
+        btnClosePreview: document.getElementById("btn-close-preview"),
+        btnCopyPreviewUrl: document.getElementById("btn-copy-preview-url"),
+        btnOpenPreviewUrl: document.getElementById("btn-open-preview-url"),
+
+        modalBatchForm: document.getElementById("modal-batch-form"),
+        batchFormTitle: document.getElementById("batch-form-title"),
+        batchIdField: document.getElementById("batch-id-field"),
+        inputBatchId: document.getElementById("input-batch-id"),
+        inputBatchName: document.getElementById("input-batch-name"),
+        btnCloseBatchForm: document.getElementById("btn-close-batch-form"),
+        btnCancelBatchForm: document.getElementById("btn-cancel-batch-form"),
+        btnSubmitBatchForm: document.getElementById("btn-submit-batch-form"),
+
+        modalConfirmSave: document.getElementById("modal-confirm-save"),
+        confirmSaveBody: document.getElementById("confirm-save-body"),
+        btnCloseConfirmSave: document.getElementById("btn-close-confirm-save"),
+        btnCancelConfirmSave: document.getElementById("btn-cancel-confirm-save"),
+        btnDoConfirmSave: document.getElementById("btn-do-confirm-save"),
+
+        // PIN Lock Overlay
+        pinOverlay: document.getElementById("pin-overlay"),
+        pinDots: Array.from(document.querySelectorAll("#pin-dots .pin-dot")),
+        pinDotsWrap: document.getElementById("pin-dots"),
+        pinError: document.getElementById("pin-error"),
+        pinKeypad: document.getElementById("pin-keypad"),
+        btnPinSubmit: document.getElementById("btn-pin-submit"),
+
         toast: document.getElementById("toast")
       };
 
       const state = {
+        activeTab: "dashboard",
         hasRemoteData: false,
         maintenance: false,
         savedActiveBatch: "",
         selectedBatch: "",
-        batches: [],
+        serverBatches: [],
+        draftBatches: [],
+        dirtyBatchIds: new Set(),
+        managedBatchId: "",
+        searchQuery: "",
+        visibleLimit: PAGE_SIZE,
+        adminConfig: {
+          pin_hash: "",
+          maintenance_message: "",
+          updated_at: ""
+        },
+        lastSyncTime: "",
         busy: false,
+        batchFormMode: "create",
+        pendingMergedBatches: null,
+        previewUrl: "",
+        pinInput: "",
+        deferredInstallPrompt: null,
         toastTimer: null
       };
 
-      el.endpointFoot.textContent = "Firebase: " + FIREBASE_URL;
+      // =====================================================================
+      // SHA-256 (Web Crypto API + Pure-JS FIPS 180-4 Fallback)
+      // =====================================================================
+      function sha256Pure(asciiStr) {
+        const utf8 = unescape(encodeURIComponent(asciiStr));
+        const bytes = [];
+        for (let i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));
 
+        const K = [
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ];
+
+        const H = [
+          0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+          0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+        ];
+
+        const bitLen = bytes.length * 8;
+        bytes.push(0x80);
+        while ((bytes.length % 64) !== 56) bytes.push(0);
+
+        const hi = Math.floor(bitLen / 0x100000000);
+        const lo = bitLen >>> 0;
+        bytes.push(
+          (hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff,
+          (lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff
+        );
+
+        const w = new Array(64);
+        const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+        for (let offset = 0; offset < bytes.length; offset += 64) {
+          for (let i = 0; i < 16; i++) {
+            const j = offset + i * 4;
+            w[i] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
+          }
+          for (let i = 16; i < 64; i++) {
+            const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+            const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+          }
+
+          let [a, b, c, d, e, f, g, h] = H;
+          for (let i = 0; i < 64; i++) {
+            const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const ch = (e & f) ^ (~e & g);
+            const temp1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+            const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const temp2 = (S0 + maj) >>> 0;
+
+            h = g; g = f; f = e; e = (d + temp1) >>> 0;
+            d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+          }
+
+          H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+          H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+          H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+          H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+        }
+
+        return H.map((v) => v.toString(16).padStart(8, "0")).join("");
+      }
+
+      async function sha256Hex(text) {
+        try {
+          if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function") {
+            const encoded = new TextEncoder().encode(text);
+            const buf = await window.crypto.subtle.digest("SHA-256", encoded);
+            return Array.from(new Uint8Array(buf))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+          }
+        } catch (_) {}
+        return sha256Pure(text);
+      }
+
+      // =====================================================================
+      // Helpers
+      // =====================================================================
       function showToast(msg, type) {
         el.toast.textContent = msg;
         el.toast.className = "toast " + (type || "");
         clearTimeout(state.toastTimer);
-        state.toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 2600);
+        state.toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 2800);
       }
 
       function setStatus(kind, text) {
@@ -574,21 +1968,27 @@
         el.statusText.textContent = text;
       }
 
-      function showAlert(text, isError, showInitBtn) {
+      function showAlert(text, isError) {
         el.alertText.textContent = text;
         el.alertBox.className = "alert-box" + (isError ? " error" : "");
-        el.btnInitSample.classList.toggle("hidden", !showInitBtn);
       }
 
       function hideAlert() {
         el.alertBox.classList.add("hidden");
       }
 
-      function normalizeData(raw) {
+      function cloneBatches(list) {
+        return list.map((b) => ({
+          id: b.id,
+          name: b.name,
+          videos: b.videos.slice()
+        }));
+      }
+
+      function normalizeTvData(raw) {
         if (!raw || typeof raw !== "object") {
           return { empty: true, maintenance: false, activeBatch: "", batches: [] };
         }
-
         const maintenance = Boolean(raw.maintenance);
         const activeBatch = typeof raw.active_batch === "string" ? raw.active_batch.trim() : "";
 
@@ -605,61 +2005,277 @@
             const b = e.val;
             const id = typeof b.id === "string" && b.id.trim() ? b.id.trim() : e.key;
             const name = typeof b.name === "string" && b.name.trim() ? b.name.trim() : id || "Lô " + (idx + 1);
-            const vids = Array.isArray(b.videos)
-              ? b.videos.filter(Boolean)
+            const rawVids = Array.isArray(b.videos)
+              ? b.videos
               : b.videos && typeof b.videos === "object"
-              ? Object.values(b.videos).filter(Boolean)
+              ? Object.values(b.videos)
               : [];
-            return { id, name, count: vids.length };
+            const videos = rawVids
+              .map((v) => {
+                if (typeof v === "string") return v.trim();
+                if (v && typeof v === "object" && typeof v.url === "string") return v.url.trim();
+                return "";
+              })
+              .filter(Boolean);
+            return { id, name, videos };
           });
 
         return { empty: false, maintenance, activeBatch, batches };
       }
 
-      function findBatchById(id) {
+      function findBatch(list, id) {
         if (!id) return null;
         const lower = id.toLowerCase();
+        return list.find((b) => b.id.toLowerCase() === lower || b.name.toLowerCase() === lower) || null;
+      }
+
+      function extractFilename(rawUrl) {
+        try {
+          const u = new URL(rawUrl);
+          const parts = u.pathname.split("/").filter(Boolean);
+          if (parts.length > 0) {
+            return decodeURIComponent(parts[parts.length - 1]);
+          }
+          return u.hostname;
+        } catch (_) {
+          const clean = String(rawUrl || "").split("?")[0];
+          const seg = clean.split("/").filter(Boolean).pop();
+          return seg || rawUrl;
+        }
+      }
+
+      function extractHostLabel(rawUrl) {
+        try {
+          const u = new URL(rawUrl);
+          const path = u.pathname.split("/").filter(Boolean);
+          const parent = path.length > 1 ? "/" + path[path.length - 2] : "";
+          return u.hostname + parent;
+        } catch (_) {
+          return "Đường dẫn video";
+        }
+      }
+
+      function parseInputUrls(text) {
+        return String(text || "")
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => /^https?:\/\/\S+$/i.test(line));
+      }
+
+      function formatTimeNow() {
+        const d = new Date();
         return (
-          state.batches.find((b) => b.id.toLowerCase() === lower || b.name.toLowerCase() === lower) ||
-          null
+          String(d.getHours()).padStart(2, "0") + ":" +
+          String(d.getMinutes()).padStart(2, "0") + ":" +
+          String(d.getSeconds()).padStart(2, "0")
         );
       }
 
-      function render() {
-        // Cập nhật trạng thái bảo trì
-        el.toggleMaintenance.checked = state.maintenance;
-        el.toggleMaintenance.disabled = state.busy || !state.hasRemoteData;
+      function safeSessionGet(key) {
+        try { return sessionStorage.getItem(key) || ""; } catch (_) { return ""; }
+      }
 
-        if (state.maintenance) {
-          el.statModeBadge.textContent = "Đang bảo trì";
-          el.statModeBadge.className = "stat-badge maint";
-        } else {
-          el.statModeBadge.textContent = "Đang hoạt động";
-          el.statModeBadge.className = "stat-badge live";
+      function safeSessionSet(key, val) {
+        try {
+          if (val) sessionStorage.setItem(key, val);
+          else sessionStorage.removeItem(key);
+        } catch (_) {}
+      }
+
+      function safeLocalSet(key, val) {
+        try {
+          if (val) localStorage.setItem(key, val);
+          else localStorage.removeItem(key);
+        } catch (_) {}
+      }
+
+      function safeLocalGet(key) {
+        try { return localStorage.getItem(key) || ""; } catch (_) { return ""; }
+      }
+
+      // =====================================================================
+      // Firebase Network Helpers (PATCH-only for safety!)
+      // =====================================================================
+      async function fetchTvJson() {
+        const res = await fetch(FIREBASE_TV_URL + "?_t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }
+
+      async function fetchAdminJson() {
+        const res = await fetch(FIREBASE_ADMIN_URL + "?_t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }
+
+      async function patchTvFirebase(payload) {
+        const res = await fetch(FIREBASE_TV_URL, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }
+
+      async function patchAdminFirebase(payload) {
+        const res = await fetch(FIREBASE_ADMIN_URL, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }
+
+      // =====================================================================
+      // PIN Lock Logic
+      // =====================================================================
+      function isPinSet() {
+        return Boolean(state.adminConfig.pin_hash && state.adminConfig.pin_hash.length === 64);
+      }
+
+      function checkPinGate() {
+        const hasPin = isPinSet();
+        el.btnTopLock.classList.toggle("hidden", !hasPin);
+        safeLocalSet(PIN_HINT_KEY, hasPin ? "1" : "");
+
+        if (!hasPin) {
+          el.pinOverlay.classList.add("hidden");
+          return;
         }
 
-        // Cập nhật tổng video trong lô đang chọn
-        const activeObj = findBatchById(state.selectedBatch) || state.batches[0] || null;
-        el.statVideoCount.textContent = activeObj ? String(activeObj.count) : "0";
-        el.statBatchName.textContent = activeObj
-          ? activeObj.name + " (" + activeObj.id + ")"
-          : "Chưa có dữ liệu lô";
-        el.statTotalBatches.textContent = state.batches.length + " lô trên Firebase";
-
-        // Vẽ danh sách chọn lô
-        el.batchOptions.innerHTML = "";
-        if (state.batches.length === 0) {
-          const emptyNote = document.createElement("div");
-          emptyNote.className = "card-desc";
-          emptyNote.textContent = "Chưa có lô nào trên Firebase. Bấm nút khởi tạo dữ liệu mẫu để tạo nhanh.";
-          el.batchOptions.appendChild(emptyNote);
+        const unlockedHash = safeSessionGet(PIN_SESSION_KEY);
+        if (unlockedHash === state.adminConfig.pin_hash) {
+          el.pinOverlay.classList.add("hidden");
         } else {
-          state.batches.forEach((b) => {
+          state.pinInput = "";
+          el.pinError.textContent = "";
+          renderPinDots();
+          el.pinOverlay.classList.remove("hidden");
+        }
+      }
+
+      function renderPinDots() {
+        const len = state.pinInput.length;
+        el.pinDots.forEach((dot, idx) => {
+          dot.classList.toggle("filled", idx < len);
+        });
+      }
+
+      function triggerPinShake(msg) {
+        el.pinError.textContent = msg;
+        el.pinDotsWrap.classList.remove("shake");
+        void el.pinDotsWrap.offsetWidth;
+        el.pinDotsWrap.classList.add("shake");
+      }
+
+      async function verifyEnteredPin(isManualSubmit) {
+        if (!isPinSet()) {
+          el.pinOverlay.classList.add("hidden");
+          return;
+        }
+        if (state.pinInput.length < 4) {
+          if (isManualSubmit) triggerPinShake("Vui lòng nhập đủ 4–6 chữ số");
+          return;
+        }
+        const hash = await sha256Hex(state.pinInput);
+        if (hash === state.adminConfig.pin_hash) {
+          safeSessionSet(PIN_SESSION_KEY, hash);
+          state.pinInput = "";
+          el.pinError.textContent = "";
+          renderPinDots();
+          el.pinOverlay.classList.add("hidden");
+          showToast("Đã mở khóa quyền Admin", "ok");
+        } else if (isManualSubmit || state.pinInput.length >= 6) {
+          state.pinInput = "";
+          renderPinDots();
+          triggerPinShake("Mã PIN không đúng, vui lòng thử lại");
+        }
+      }
+
+      function lockNow() {
+        if (!isPinSet()) return;
+        safeSessionSet(PIN_SESSION_KEY, "");
+        state.pinInput = "";
+        el.pinError.textContent = "";
+        renderPinDots();
+        el.pinOverlay.classList.remove("hidden");
+      }
+
+      // =====================================================================
+      // Tab Navigation
+      // =====================================================================
+      function switchTab(tabName) {
+        if (!el.panes[tabName]) return;
+        state.activeTab = tabName;
+        Object.keys(el.panes).forEach((key) => {
+          el.panes[key].classList.toggle("hidden", key !== tabName);
+        });
+        el.navBtns.forEach((btn) => {
+          const isActive = btn.getAttribute("data-tab") === tabName;
+          btn.classList.toggle("active", isActive);
+          if (isActive) btn.setAttribute("aria-current", "page");
+          else btn.removeAttribute("aria-current");
+        });
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+
+      // =====================================================================
+      // Rendering
+      // =====================================================================
+      function renderAll() {
+        renderDashboard();
+        renderBatchManager();
+        renderSecurityTab();
+        el.navDirtyBadge.classList.toggle("hidden", state.dirtyBatchIds.size === 0);
+      }
+
+      function renderDashboard() {
+        // Stat cards
+        const liveBatchObj = findBatch(state.serverBatches, state.savedActiveBatch) || state.serverBatches[0] || null;
+        const totalVideos = state.serverBatches.reduce((sum, b) => sum + b.videos.length, 0);
+
+        el.statActiveVideos.textContent = liveBatchObj ? String(liveBatchObj.videos.length) : "0";
+        el.statActiveBatchName.textContent = liveBatchObj
+          ? liveBatchObj.name + " • " + liveBatchObj.id
+          : "Chưa có dữ liệu lô";
+        el.statTotalVideos.textContent = String(totalVideos);
+        el.statTotalBatches.textContent = String(state.serverBatches.length);
+        el.statLastSync.textContent = state.lastSyncTime
+          ? "Cập nhật " + state.lastSyncTime
+          : "Chưa đồng bộ";
+
+        // Maintenance UI
+        el.toggleMaintenance.checked = state.maintenance;
+        el.toggleMaintenance.disabled = state.busy || !state.hasRemoteData;
+        el.btnSaveMaintMsg.disabled = state.busy;
+
+        if (state.maintenance) {
+          el.statModeBadge.className = "pill-badge maint";
+          el.statModeBadge.innerHTML = '<span class="pulse-dot"></span><span>Đang bảo trì</span>';
+          el.statModeSub.textContent = "TV đang hiện thông báo bảo trì";
+        } else {
+          el.statModeBadge.className = "pill-badge live";
+          el.statModeBadge.innerHTML = '<span class="pulse-dot"></span><span>Đang phát</span>';
+          el.statModeSub.textContent = "Hoạt động bình thường";
+        }
+
+        // Batch selector list
+        el.batchOptions.innerHTML = "";
+        if (state.serverBatches.length === 0) {
+          const emptyEl = document.createElement("div");
+          emptyEl.className = "empty-state";
+          emptyEl.textContent = "Chưa có lô video nào trên Firebase. Chuyển sang tab Lô & Video để tạo lô mới.";
+          el.batchOptions.appendChild(emptyEl);
+        } else {
+          state.serverBatches.forEach((b) => {
+            const isSelected = b.id.toLowerCase() === (state.selectedBatch || "").toLowerCase();
+            const isLive = b.id.toLowerCase() === (state.savedActiveBatch || "").toLowerCase();
+
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className =
-              "batch-option" +
-              (b.id.toLowerCase() === (state.selectedBatch || "").toLowerCase() ? " is-selected" : "");
+            btn.className = "batch-option" + (isSelected ? " is-selected" : "");
 
             const left = document.createElement("div");
             left.className = "batch-left";
@@ -668,185 +2284,893 @@
             dot.className = "radio-dot";
 
             const meta = document.createElement("div");
+            meta.className = "batch-meta-wrap";
+
             const nameEl = document.createElement("span");
             nameEl.className = "batch-name";
             nameEl.textContent = b.name;
+
+            const subRow = document.createElement("div");
+            subRow.className = "batch-sub-row";
+
             const idEl = document.createElement("span");
             idEl.className = "batch-id";
-            idEl.textContent =
-              b.id +
-              (b.id.toLowerCase() === (state.savedActiveBatch || "").toLowerCase()
-                ? " • Đang phát trên TV"
-                : "");
+            idEl.textContent = b.id;
+            subRow.appendChild(idEl);
+
+            if (isLive) {
+              const liveTag = document.createElement("span");
+              liveTag.className = "live-tag";
+              liveTag.textContent = "Đang phát";
+              subRow.appendChild(liveTag);
+            }
 
             meta.appendChild(nameEl);
-            meta.appendChild(idEl);
+            meta.appendChild(subRow);
             left.appendChild(dot);
             left.appendChild(meta);
 
             const countEl = document.createElement("span");
             countEl.className = "batch-count";
-            countEl.textContent = b.count + " video";
+            countEl.textContent = b.videos.length + " video";
 
             btn.appendChild(left);
             btn.appendChild(countEl);
 
             btn.addEventListener("click", () => {
               state.selectedBatch = b.id;
-              render();
+              renderDashboard();
             });
 
             el.batchOptions.appendChild(btn);
           });
         }
 
-        // Nút Lưu thay đổi
-        const hasPendingChange =
+        // Instant selection preview + Save button
+        const selObj = findBatch(state.serverBatches, state.selectedBatch);
+        const hasPendingSwitch =
           state.hasRemoteData &&
-          Boolean(state.selectedBatch) &&
-          state.selectedBatch !== state.savedActiveBatch;
-        el.btnSave.disabled = state.busy || !state.hasRemoteData || !state.selectedBatch;
-        el.btnSave.textContent = state.busy
+          Boolean(selObj) &&
+          selObj.id.toLowerCase() !== (state.savedActiveBatch || "").toLowerCase();
+
+        if (selObj) {
+          el.selectionPreview.classList.remove("hidden");
+          el.selectionPreviewLabel.textContent = hasPendingSwitch
+            ? "Sẽ chuyển sang: " + selObj.name
+            : "Đang chọn: " + selObj.name;
+          el.selectionPreviewCount.textContent = selObj.videos.length + " video";
+        } else {
+          el.selectionPreview.classList.add("hidden");
+        }
+
+        el.btnSaveBatch.disabled = state.busy || !state.hasRemoteData || !selObj;
+        el.btnSaveBatch.textContent = state.busy
           ? "Đang lưu..."
-          : hasPendingChange
-          ? "Lưu thay đổi (chuyển sang " + state.selectedBatch + ")"
-          : "Lưu thay đổi";
+          : hasPendingSwitch
+          ? "Lưu lô phát (" + selObj.id + ")"
+          : "Lưu lô phát";
       }
 
-      async function loadFromFirebase() {
+      function renderBatchManager() {
+        // Ensure valid managedBatchId
+        if (!findBatch(state.draftBatches, state.managedBatchId)) {
+          state.managedBatchId =
+            (findBatch(state.draftBatches, state.savedActiveBatch) || state.draftBatches[0] || { id: "" }).id;
+        }
+
+        const current = findBatch(state.draftBatches, state.managedBatchId);
+
+        // Unsaved banner
+        const dirtyCount = state.dirtyBatchIds.size;
+        el.unsavedBar.classList.toggle("hidden", dirtyCount === 0);
+        if (dirtyCount > 0) {
+          el.unsavedSummary.textContent =
+            "Có " + dirtyCount + " lô đã chỉnh sửa — bấm Lưu để đồng bộ Firebase";
+        }
+        el.btnSaveBatchesDb.disabled = state.busy || dirtyCount === 0;
+        el.btnDiscardDraft.disabled = state.busy;
+
+        // Horizontal batch pills
+        el.manageBatchPills.innerHTML = "";
+        if (state.draftBatches.length === 0) {
+          const span = document.createElement("div");
+          span.className = "card-desc";
+          span.textContent = "Chưa có lô nào. Bấm '+ Tạo lô mới' để bắt đầu.";
+          el.manageBatchPills.appendChild(span);
+        } else {
+          state.draftBatches.forEach((b) => {
+            const pill = document.createElement("button");
+            pill.type = "button";
+            pill.className = "batch-pill-btn" + (current && b.id === current.id ? " active" : "");
+
+            if (state.dirtyBatchIds.has(b.id)) {
+              const dot = document.createElement("span");
+              dot.className = "dirty-dot";
+              pill.appendChild(dot);
+            }
+
+            const label = document.createElement("span");
+            label.textContent = b.name;
+            pill.appendChild(label);
+
+            const cnt = document.createElement("span");
+            cnt.className = "batch-pill-count";
+            cnt.textContent = String(b.videos.length);
+            pill.appendChild(cnt);
+
+            pill.addEventListener("click", () => {
+              state.managedBatchId = b.id;
+              state.searchQuery = "";
+              state.visibleLimit = PAGE_SIZE;
+              el.inputVideoSearch.value = "";
+              renderBatchManager();
+            });
+
+            el.manageBatchPills.appendChild(pill);
+          });
+        }
+
+        el.btnOpenRenameBatch.disabled = !current;
+        el.btnAddUrls.disabled = !current;
+        el.addTargetBatchName.textContent = current ? current.name : "lô";
+
+        if (!current) {
+          el.manageListTitle.textContent = "Danh sách video";
+          el.manageListSub.textContent = "Chưa chọn lô nào";
+          el.videoList.innerHTML = '<div class="empty-state">Hãy chọn hoặc tạo một lô video.</div>';
+          el.btnLoadMoreVideos.classList.add("hidden");
+          return;
+        }
+
+        el.manageListTitle.textContent = current.name + " (" + current.id + ")";
+        const q = state.searchQuery.trim().toLowerCase();
+        const indexed = current.videos.map((url, idx) => ({
+          idx,
+          url,
+          filename: extractFilename(url),
+          host: extractHostLabel(url)
+        }));
+
+        const filtered = q
+          ? indexed.filter(
+              (item) =>
+                item.filename.toLowerCase().includes(q) ||
+                item.url.toLowerCase().includes(q) ||
+                String(item.idx + 1) === q
+            )
+          : indexed;
+
+        el.manageListSub.textContent = q
+          ? "Tìm thấy " + filtered.length + " / " + current.videos.length + " video"
+          : current.videos.length + " video trong lô này";
+
+        el.videoList.innerHTML = "";
+        if (filtered.length === 0) {
+          el.videoList.innerHTML =
+            '<div class="empty-state">' +
+            (q ? "Không có video nào khớp từ khóa." : "Lô này chưa có video nào. Hãy dán link ở trên để thêm.") +
+            "</div>";
+          el.btnLoadMoreVideos.classList.add("hidden");
+          return;
+        }
+
+        const shown = filtered.slice(0, state.visibleLimit);
+        const frag = document.createDocumentFragment();
+
+        shown.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "video-item";
+
+          const num = document.createElement("span");
+          num.className = "video-num";
+          num.textContent = "#" + (item.idx + 1);
+
+          const meta = document.createElement("div");
+          meta.className = "video-meta";
+
+          const fname = document.createElement("div");
+          fname.className = "video-filename";
+          fname.textContent = item.filename;
+          fname.title = item.filename;
+
+          const host = document.createElement("div");
+          host.className = "video-host";
+          host.textContent = item.host;
+
+          meta.appendChild(fname);
+          meta.appendChild(host);
+
+          const actions = document.createElement("div");
+          actions.className = "video-actions";
+
+          const playBtn = document.createElement("button");
+          playBtn.type = "button";
+          playBtn.className = "mini-icon-btn play";
+          playBtn.title = "Xem trước video";
+          playBtn.setAttribute("aria-label", "Xem trước video " + (item.idx + 1));
+          playBtn.innerHTML =
+            '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+          playBtn.addEventListener("click", () => openPreviewModal(item));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-icon-btn del";
+          delBtn.title = "Xóa link video";
+          delBtn.setAttribute("aria-label", "Xóa video " + (item.idx + 1));
+          delBtn.innerHTML =
+            '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+          delBtn.addEventListener("click", () => {
+            current.videos.splice(item.idx, 1);
+            state.dirtyBatchIds.add(current.id);
+            showToast("Đã xóa video #" + (item.idx + 1) + " khỏi bản nháp", "warn");
+            renderBatchManager();
+            el.navDirtyBadge.classList.toggle("hidden", state.dirtyBatchIds.size === 0);
+          });
+
+          actions.appendChild(playBtn);
+          actions.appendChild(delBtn);
+
+          row.appendChild(num);
+          row.appendChild(meta);
+          row.appendChild(actions);
+          frag.appendChild(row);
+        });
+
+        el.videoList.appendChild(frag);
+
+        const remaining = filtered.length - shown.length;
+        if (remaining > 0) {
+          el.btnLoadMoreVideos.classList.remove("hidden");
+          el.btnLoadMoreVideos.textContent = "Xem thêm (" + remaining + " video còn lại)";
+        } else {
+          el.btnLoadMoreVideos.classList.add("hidden");
+        }
+      }
+
+      function renderSecurityTab() {
+        const hasPin = isPinSet();
+        if (hasPin) {
+          el.pinStatusBadge.className = "pill-badge live";
+          el.pinStatusBadge.innerHTML = '<span class="pulse-dot"></span><span>Đã bật khóa mã PIN bảo vệ</span>';
+          el.pinSetupPanel.classList.add("hidden");
+          el.pinManagePanel.classList.remove("hidden");
+        } else {
+          el.pinStatusBadge.className = "pill-badge amber";
+          el.pinStatusBadge.innerHTML = '<span class="pulse-dot"></span><span>Chưa đặt mã PIN bảo vệ</span>';
+          el.pinSetupPanel.classList.remove("hidden");
+          el.pinManagePanel.classList.add("hidden");
+        }
+
+        // PWA status
+        const isStandalone =
+          (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+          window.navigator.standalone === true;
+
+        if (isStandalone) {
+          el.pwaStatusBadge.className = "pill-badge live";
+          el.pwaStatusText.textContent = "Đang chạy ở chế độ App (Standalone)";
+          el.btnPwaInstall.disabled = true;
+          el.btnPwaInstall.textContent = "App đã được cài đặt trên máy";
+        } else if (state.deferredInstallPrompt) {
+          el.pwaStatusBadge.className = "pill-badge live";
+          el.pwaStatusText.textContent = "Sẵn sàng cài 1 chạm trên trình duyệt này";
+          el.btnPwaInstall.disabled = false;
+        } else {
+          el.pwaStatusBadge.className = "pill-badge cyan";
+          el.pwaStatusText.textContent = "Hỗ trợ cài PWA (Android Chrome & iOS Safari)";
+          el.btnPwaInstall.disabled = false;
+        }
+      }
+
+      // =====================================================================
+      // Data Loading
+      // =====================================================================
+      async function loadAllFromFirebase() {
         setStatus("", "Đang đồng bộ Firebase...");
+        el.refreshIcon.classList.add("spin");
         try {
-          const res = await fetch(FIREBASE_URL + "?_t=" + Date.now(), { cache: "no-store" });
-          if (!res.ok) {
-            throw new Error("HTTP " + res.status + (res.status === 401 ? " (Kiểm tra Firebase Rules)" : ""));
+          const [tvRes, adminRes] = await Promise.allSettled([fetchTvJson(), fetchAdminJson()]);
+
+          if (adminRes.status === "fulfilled" && adminRes.value && typeof adminRes.value === "object") {
+            const adm = adminRes.value;
+            state.adminConfig = {
+              pin_hash: typeof adm.pin_hash === "string" ? adm.pin_hash.trim() : "",
+              maintenance_message: typeof adm.maintenance_message === "string" ? adm.maintenance_message : "",
+              updated_at: typeof adm.updated_at === "string" ? adm.updated_at : ""
+            };
+          } else if (adminRes.status === "fulfilled" && adminRes.value === null) {
+            state.adminConfig = { pin_hash: "", maintenance_message: "", updated_at: "" };
           }
-          const raw = await res.json();
-          const parsed = normalizeData(raw);
+          el.inputMaintMsg.value = state.adminConfig.maintenance_message;
+          checkPinGate();
+
+          if (tvRes.status === "rejected") {
+            throw tvRes.reason;
+          }
+
+          const parsed = normalizeTvData(tvRes.value);
+          state.lastSyncTime = formatTimeNow();
 
           if (parsed.empty) {
             state.hasRemoteData = false;
-            state.batches = [];
             state.maintenance = false;
+            state.serverBatches = [];
             state.savedActiveBatch = "";
             state.selectedBatch = "";
-            setStatus("is-ok", "Đã kết nối • Chưa có dữ liệu");
-            showAlert(
-              "Nhánh /tiktok_tv.json trên Firebase đang trống. Bấm nút bên dưới để khởi tạo dữ liệu mẫu ngay.",
-              false,
-              true
-            );
+            if (state.dirtyBatchIds.size === 0) state.draftBatches = [];
+            setStatus("is-ok", "Đã kết nối • Trống");
+            showAlert("Nhánh /tiktok_tv.json hiện chưa có dữ liệu. Hãy tạo lô mới ở tab Lô & Video.", false);
           } else {
             state.hasRemoteData = true;
             state.maintenance = parsed.maintenance;
-            state.batches = parsed.batches;
+            state.serverBatches = parsed.batches;
             state.savedActiveBatch =
               parsed.activeBatch || (parsed.batches[0] ? parsed.batches[0].id : "");
             state.selectedBatch = state.savedActiveBatch;
-            setStatus("is-ok", "Đã kết nối Firebase");
+
+            // Refresh draft batches only for non-dirty batches so user doesn't lose edits
+            if (state.dirtyBatchIds.size === 0) {
+              state.draftBatches = cloneBatches(state.serverBatches);
+            } else {
+              const mergedDraft = cloneBatches(state.serverBatches);
+              state.dirtyBatchIds.forEach((dirtyId) => {
+                const localObj = findBatch(state.draftBatches, dirtyId);
+                if (!localObj) return;
+                const idx = mergedDraft.findIndex((b) => b.id.toLowerCase() === dirtyId.toLowerCase());
+                if (idx >= 0) mergedDraft[idx] = { id: localObj.id, name: localObj.name, videos: localObj.videos.slice() };
+                else mergedDraft.push({ id: localObj.id, name: localObj.name, videos: localObj.videos.slice() });
+              });
+              state.draftBatches = mergedDraft;
+            }
+
+            setStatus("is-ok", "Đã kết nối • " + state.lastSyncTime);
             hideAlert();
           }
         } catch (err) {
           state.hasRemoteData = false;
           setStatus("is-err", "Lỗi kết nối Firebase");
-          showAlert(
-            "Không đọc được Firebase (" +
-              err.message +
-              "). Kiểm tra mạng hoặc mục Rules trong Firebase Realtime Database.",
-            true,
-            false
-          );
+          showAlert("Không thể tải dữ liệu từ Firebase (" + err.message + "). Kiểm tra lại mạng rồi bấm Tải lại.", true);
+        } finally {
+          el.refreshIcon.classList.remove("spin");
+          renderAll();
         }
-        render();
       }
 
-      async function patchFirebase(payload) {
-        const res = await fetch(FIREBASE_URL, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+      // =====================================================================
+      // Video Preview Modal
+      // =====================================================================
+      function openPreviewModal(item) {
+        state.previewUrl = item.url;
+        el.previewTitle.textContent = "#" + (item.idx + 1) + " • " + item.filename;
+        el.previewUrlText.textContent = item.url;
+        el.btnOpenPreviewUrl.href = item.url;
+        el.previewErrorNote.classList.add("hidden");
+        el.previewVideo.src = item.url;
+        el.previewVideo.load();
+        el.modalPreview.classList.remove("hidden");
+        el.previewVideo.play().catch(() => {});
+      }
+
+      function closePreviewModal() {
+        el.previewVideo.pause();
+        el.previewVideo.removeAttribute("src");
+        el.previewVideo.load();
+        el.modalPreview.classList.add("hidden");
+      }
+
+      // =====================================================================
+      // Create / Rename Batch Modal
+      // =====================================================================
+      function suggestNextBatchId() {
+        let maxNum = 0;
+        state.draftBatches.forEach((b) => {
+          const m = /^Lo_(\d+)$/i.exec(b.id);
+          if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
         });
-        if (!res.ok) {
-          throw new Error("HTTP " + res.status + (res.status === 401 ? " (Bị chặn quyền ghi trong Rules)" : ""));
-        }
-        return res.json();
+        return "Lo_" + (maxNum + 1);
       }
 
-      async function initSampleOnFirebase(needConfirm) {
-        if (needConfirm && state.hasRemoteData) {
-          const ok = window.confirm(
-            "Ghi đè toàn bộ nhánh /tiktok_tv.json bằng dữ liệu mẫu (Lô 1, Lô 2)?"
-          );
-          if (!ok) return;
+      function openBatchForm(mode) {
+        state.batchFormMode = mode;
+        if (mode === "create") {
+          const nextId = suggestNextBatchId();
+          const num = nextId.replace(/^Lo_/i, "");
+          el.batchFormTitle.textContent = "Tạo lô video mới";
+          el.batchIdField.classList.remove("hidden");
+          el.inputBatchId.value = nextId;
+          el.inputBatchName.value = "Lô " + num;
+        } else {
+          const cur = findBatch(state.draftBatches, state.managedBatchId);
+          if (!cur) return;
+          el.batchFormTitle.textContent = "Đổi tên " + cur.id;
+          el.batchIdField.classList.add("hidden");
+          el.inputBatchName.value = cur.name;
+        }
+        el.modalBatchForm.classList.remove("hidden");
+        setTimeout(() => el.inputBatchName.focus(), 60);
+      }
+
+      function closeBatchForm() {
+        el.modalBatchForm.classList.add("hidden");
+      }
+
+      function submitBatchForm() {
+        const displayName = el.inputBatchName.value.trim();
+        if (!displayName) {
+          showToast("Vui lòng nhập tên hiển thị của lô", "err");
+          return;
         }
 
-        state.busy = true;
-        render();
-        try {
-          const res = await fetch(FIREBASE_URL, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(SAMPLE_DATA)
-          });
-          if (!res.ok) {
-            throw new Error("HTTP " + res.status + (res.status === 401 ? " (Kiểm tra quyền ghi Rules)" : ""));
+        if (state.batchFormMode === "create") {
+          const rawId = el.inputBatchId.value.trim().replace(/\s+/g, "_");
+          if (!rawId || !/^[A-Za-z0-9_-]{2,32}$/.test(rawId)) {
+            showToast("Mã lô chỉ gồm chữ không dấu, số, _ hoặc -", "err");
+            return;
           }
-          showToast("Đã khởi tạo /tiktok_tv.json lên Firebase!", "ok");
-          await loadFromFirebase();
+          if (findBatch(state.draftBatches, rawId)) {
+            showToast("Mã lô " + rawId + " đã tồn tại", "err");
+            return;
+          }
+          state.draftBatches.push({ id: rawId, name: displayName, videos: [] });
+          state.dirtyBatchIds.add(rawId);
+          state.managedBatchId = rawId;
+          state.visibleLimit = PAGE_SIZE;
+          closeBatchForm();
+          showToast("Đã tạo bản nháp " + displayName + " — bấm Lưu để đẩy lên Firebase", "ok");
+        } else {
+          const cur = findBatch(state.draftBatches, state.managedBatchId);
+          if (!cur) return;
+          cur.name = displayName;
+          state.dirtyBatchIds.add(cur.id);
+          closeBatchForm();
+          showToast("Đã đổi tên thành " + displayName + " (chưa lưu)", "ok");
+        }
+        renderAll();
+      }
+
+      // =====================================================================
+      // Concurrency-Safe Save Batches to Firebase
+      // =====================================================================
+      async function prepareSaveBatches() {
+        if (state.dirtyBatchIds.size === 0 || state.busy) return;
+        state.busy = true;
+        renderBatchManager();
+        try {
+          // Re-fetch latest server snapshot so we NEVER clobber batches added concurrently
+          const latestRaw = await fetchTvJson();
+          const latestParsed = normalizeTvData(latestRaw);
+          const merged = cloneBatches(latestParsed.batches);
+          const summaryLines = [];
+
+          state.dirtyBatchIds.forEach((dirtyId) => {
+            const draft = findBatch(state.draftBatches, dirtyId);
+            if (!draft) return;
+            const existingIdx = merged.findIndex((b) => b.id.toLowerCase() === dirtyId.toLowerCase());
+            if (existingIdx >= 0) {
+              const prev = merged[existingIdx];
+              summaryLines.push(
+                "• Cập nhật " + draft.name + " (" + draft.id + "): " +
+                prev.videos.length + " → " + draft.videos.length + " video"
+              );
+              merged[existingIdx] = { id: draft.id, name: draft.name, videos: draft.videos.slice() };
+            } else {
+              summaryLines.push(
+                "• Thêm lô mới " + draft.name + " (" + draft.id + "): " + draft.videos.length + " video"
+              );
+              merged.push({ id: draft.id, name: draft.name, videos: draft.videos.slice() });
+            }
+          });
+
+          const untouchedCount = merged.length - state.dirtyBatchIds.size;
+          if (untouchedCount > 0) {
+            summaryLines.push("\n(" + untouchedCount + " lô khác trên Firebase được giữ nguyên an toàn.)");
+          }
+
+          state.pendingMergedBatches = merged;
+          el.confirmSaveBody.textContent = summaryLines.join("\n");
+          el.modalConfirmSave.classList.remove("hidden");
         } catch (err) {
-          showToast("Lỗi khởi tạo: " + err.message, "err");
+          showToast("Không đọc được bản mới nhất từ Firebase: " + err.message, "err");
         } finally {
           state.busy = false;
-          render();
+          renderBatchManager();
         }
       }
 
-      // Gạt 1 chạm Bật/Tắt bảo trì -> ghi thẳng lên Firebase ngay lập tức
-      el.toggleMaintenance.addEventListener("change", async () => {
-        const nextVal = el.toggleMaintenance.checked;
+      async function executeSaveBatches() {
+        if (!state.pendingMergedBatches) return;
+        el.modalConfirmSave.classList.add("hidden");
         state.busy = true;
-        render();
+        renderAll();
         try {
-          await patchFirebase({ maintenance: nextVal });
-          state.maintenance = nextVal;
-          showToast(
-            nextVal ? "Đã BẬT chế độ bảo trì trên TV" : "Đã TẮT chế độ bảo trì — TV hoạt động lại",
-            "ok"
-          );
+          await patchTvFirebase({ batches: state.pendingMergedBatches });
+          state.pendingMergedBatches = null;
+          state.dirtyBatchIds.clear();
+          showToast("Đã lưu danh sách lô & video lên Firebase!", "ok");
+          await loadAllFromFirebase();
         } catch (err) {
-          el.toggleMaintenance.checked = state.maintenance;
-          showToast("Không cập nhật được: " + err.message, "err");
+          showToast("Lỗi lưu danh sách: " + err.message, "err");
         } finally {
           state.busy = false;
-          render();
+          renderAll();
         }
-      });
+      }
 
-      // Lưu thay đổi active_batch (+ đồng bộ maintenance) lên Firebase
-      el.btnSave.addEventListener("click", async () => {
-        if (!state.selectedBatch) return;
-        state.busy = true;
-        render();
-        try {
-          await patchFirebase({
-            active_batch: state.selectedBatch,
-            maintenance: state.maintenance
+      // =====================================================================
+      // Event Bindings
+      // =====================================================================
+      function bindEvents() {
+        // Bottom Nav
+        el.navBtns.forEach((btn) => {
+          btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+        });
+
+        // Header actions
+        el.btnRefresh.addEventListener("click", loadAllFromFirebase);
+        el.btnTopLock.addEventListener("click", lockNow);
+
+        // Tab 1: Maintenance 1-tap toggle (PATCH ONLY maintenance!)
+        el.toggleMaintenance.addEventListener("change", async () => {
+          const nextVal = el.toggleMaintenance.checked;
+          state.busy = true;
+          renderDashboard();
+          try {
+            await patchTvFirebase({ maintenance: nextVal });
+            state.maintenance = nextVal;
+            showToast(
+              nextVal ? "Đã BẬT chế độ bảo trì trên TV" : "Đã TẮT bảo trì — TV hoạt động lại",
+              "ok"
+            );
+          } catch (err) {
+            el.toggleMaintenance.checked = state.maintenance;
+            showToast("Không cập nhật được: " + err.message, "err");
+          } finally {
+            state.busy = false;
+            renderDashboard();
+          }
+        });
+
+        // Maintenance message presets & save to /tiktok_tv_admin.json
+        el.presetBtns.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            el.inputMaintMsg.value = btn.getAttribute("data-maint-preset") || "";
           });
-          state.savedActiveBatch = state.selectedBatch;
-          const b = findBatchById(state.selectedBatch);
-          showToast("Đã lưu! TV sẽ phát " + (b ? b.name : state.selectedBatch), "ok");
-        } catch (err) {
-          showToast("Lỗi lưu thay đổi: " + err.message, "err");
-        } finally {
-          state.busy = false;
-          render();
+        });
+
+        el.btnSaveMaintMsg.addEventListener("click", async () => {
+          const msg = el.inputMaintMsg.value.trim();
+          state.busy = true;
+          renderDashboard();
+          try {
+            const nowIso = new Date().toISOString();
+            await patchAdminFirebase({ maintenance_message: msg, updated_at: nowIso });
+            state.adminConfig.maintenance_message = msg;
+            state.adminConfig.updated_at = nowIso;
+            showToast("Đã lưu thông báo bảo trì!", "ok");
+          } catch (err) {
+            showToast("Lỗi lưu thông báo: " + err.message, "err");
+          } finally {
+            state.busy = false;
+            renderDashboard();
+          }
+        });
+
+        // Tab 1: Save active_batch (PATCH ONLY active_batch!)
+        el.btnSaveBatch.addEventListener("click", async () => {
+          if (!state.selectedBatch) return;
+          state.busy = true;
+          renderDashboard();
+          try {
+            await patchTvFirebase({ active_batch: state.selectedBatch });
+            state.savedActiveBatch = state.selectedBatch;
+            const b = findBatch(state.serverBatches, state.selectedBatch);
+            showToast("Đã lưu! TV sẽ phát " + (b ? b.name : state.selectedBatch), "ok");
+          } catch (err) {
+            showToast("Lỗi lưu lô phát: " + err.message, "err");
+          } finally {
+            state.busy = false;
+            renderDashboard();
+          }
+        });
+
+        // Tab 2: Batch management
+        el.btnOpenNewBatch.addEventListener("click", () => openBatchForm("create"));
+        el.btnOpenRenameBatch.addEventListener("click", () => openBatchForm("rename"));
+        el.btnCloseBatchForm.addEventListener("click", closeBatchForm);
+        el.btnCancelBatchForm.addEventListener("click", closeBatchForm);
+        el.btnSubmitBatchForm.addEventListener("click", submitBatchForm);
+        el.modalBatchForm.addEventListener("click", (e) => {
+          if (e.target === el.modalBatchForm) closeBatchForm();
+        });
+
+        el.inputNewUrls.addEventListener("input", () => {
+          const count = parseInputUrls(el.inputNewUrls.value).length;
+          el.newUrlsCount.textContent = count + " link hợp lệ";
+        });
+
+        el.btnAddUrls.addEventListener("click", () => {
+          const cur = findBatch(state.draftBatches, state.managedBatchId);
+          if (!cur) return;
+          const urls = parseInputUrls(el.inputNewUrls.value);
+          if (urls.length === 0) {
+            showToast("Chưa có link hợp lệ (cần bắt đầu bằng http:// hoặc https://)", "err");
+            return;
+          }
+          const existingSet = new Set(cur.videos);
+          let added = 0;
+          urls.forEach((u) => {
+            if (!existingSet.has(u)) {
+              existingSet.add(u);
+              cur.videos.push(u);
+              added += 1;
+            }
+          });
+          if (added === 0) {
+            showToast("Tất cả link này đã có sẵn trong lô", "warn");
+            return;
+          }
+          el.inputNewUrls.value = "";
+          el.newUrlsCount.textContent = "0 link hợp lệ";
+          state.dirtyBatchIds.add(cur.id);
+          showToast("Đã thêm " + added + " video vào bản nháp (bấm Lưu để cập nhật Firebase)", "ok");
+          renderAll();
+        });
+
+        el.inputVideoSearch.addEventListener("input", () => {
+          state.searchQuery = el.inputVideoSearch.value;
+          state.visibleLimit = PAGE_SIZE;
+          renderBatchManager();
+        });
+
+        el.btnLoadMoreVideos.addEventListener("click", () => {
+          state.visibleLimit += PAGE_SIZE;
+          renderBatchManager();
+        });
+
+        el.btnDiscardDraft.addEventListener("click", () => {
+          state.dirtyBatchIds.clear();
+          state.draftBatches = cloneBatches(state.serverBatches);
+          showToast("Đã hoàn tác các thay đổi chưa lưu", "ok");
+          renderAll();
+        });
+
+        el.btnSaveBatchesDb.addEventListener("click", prepareSaveBatches);
+        el.btnCloseConfirmSave.addEventListener("click", () => el.modalConfirmSave.classList.add("hidden"));
+        el.btnCancelConfirmSave.addEventListener("click", () => el.modalConfirmSave.classList.add("hidden"));
+        el.btnDoConfirmSave.addEventListener("click", executeSaveBatches);
+        el.modalConfirmSave.addEventListener("click", (e) => {
+          if (e.target === el.modalConfirmSave) el.modalConfirmSave.classList.add("hidden");
+        });
+
+        // Video preview modal
+        el.btnClosePreview.addEventListener("click", closePreviewModal);
+        el.modalPreview.addEventListener("click", (e) => {
+          if (e.target === el.modalPreview) closePreviewModal();
+        });
+        el.previewVideo.addEventListener("error", () => {
+          if (el.previewVideo.getAttribute("src")) {
+            el.previewErrorNote.classList.remove("hidden");
+          }
+        });
+        el.btnCopyPreviewUrl.addEventListener("click", async () => {
+          if (!state.previewUrl) return;
+          try {
+            await navigator.clipboard.writeText(state.previewUrl);
+            showToast("Đã sao chép link video", "ok");
+          } catch (_) {
+            showToast("Không sao chép tự động được, hãy giữ vào link ở trên", "warn");
+          }
+        });
+
+        // Tab 3: PIN Setup / Change / Remove / Lock
+        el.btnSetPin.addEventListener("click", async () => {
+          const p1 = el.inputPinNew.value.trim();
+          const p2 = el.inputPinConfirm.value.trim();
+          if (!/^\d{4,6}$/.test(p1)) {
+            showToast("Mã PIN phải gồm 4 đến 6 chữ số", "err");
+            return;
+          }
+          if (p1 !== p2) {
+            showToast("Hai lần nhập mã PIN không khớp", "err");
+            return;
+          }
+          state.busy = true;
+          try {
+            const hash = await sha256Hex(p1);
+            const nowIso = new Date().toISOString();
+            await patchAdminFirebase({ pin_hash: hash, updated_at: nowIso });
+            state.adminConfig.pin_hash = hash;
+            state.adminConfig.updated_at = nowIso;
+            safeSessionSet(PIN_SESSION_KEY, hash);
+            el.inputPinNew.value = "";
+            el.inputPinConfirm.value = "";
+            checkPinGate();
+            renderSecurityTab();
+            showToast("Đã bật khóa mã PIN quản trị!", "ok");
+          } catch (err) {
+            showToast("Lỗi lưu mã PIN: " + err.message, "err");
+          } finally {
+            state.busy = false;
+          }
+        });
+
+        el.btnLockNow.addEventListener("click", lockNow);
+
+        el.btnChangePin.addEventListener("click", async () => {
+          const curr = el.inputPinCurrChange.value.trim();
+          const next1 = el.inputPinNext.value.trim();
+          const next2 = el.inputPinNextConfirm.value.trim();
+          if (!curr) {
+            showToast("Nhập mã PIN hiện tại trước", "err");
+            return;
+          }
+          if (!/^\d{4,6}$/.test(next1)) {
+            showToast("Mã PIN mới phải gồm 4 đến 6 chữ số", "err");
+            return;
+          }
+          if (next1 !== next2) {
+            showToast("Xác nhận mã PIN mới không khớp", "err");
+            return;
+          }
+          const currHash = await sha256Hex(curr);
+          if (currHash !== state.adminConfig.pin_hash) {
+            showToast("Mã PIN hiện tại không chính xác", "err");
+            return;
+          }
+          state.busy = true;
+          try {
+            const newHash = await sha256Hex(next1);
+            const nowIso = new Date().toISOString();
+            await patchAdminFirebase({ pin_hash: newHash, updated_at: nowIso });
+            state.adminConfig.pin_hash = newHash;
+            state.adminConfig.updated_at = nowIso;
+            safeSessionSet(PIN_SESSION_KEY, newHash);
+            el.inputPinCurrChange.value = "";
+            el.inputPinNext.value = "";
+            el.inputPinNextConfirm.value = "";
+            showToast("Đã đổi mã PIN thành công!", "ok");
+          } catch (err) {
+            showToast("Lỗi đổi mã PIN: " + err.message, "err");
+          } finally {
+            state.busy = false;
+          }
+        });
+
+        el.btnRemovePin.addEventListener("click", async () => {
+          const curr = el.inputPinCurrRemove.value.trim();
+          if (!curr) {
+            showToast("Nhập mã PIN hiện tại để gỡ khóa", "err");
+            return;
+          }
+          const currHash = await sha256Hex(curr);
+          if (currHash !== state.adminConfig.pin_hash) {
+            showToast("Mã PIN hiện tại không chính xác", "err");
+            return;
+          }
+          state.busy = true;
+          try {
+            const nowIso = new Date().toISOString();
+            await patchAdminFirebase({ pin_hash: "", updated_at: nowIso });
+            state.adminConfig.pin_hash = "";
+            state.adminConfig.updated_at = nowIso;
+            safeSessionSet(PIN_SESSION_KEY, "");
+            el.inputPinCurrRemove.value = "";
+            checkPinGate();
+            renderSecurityTab();
+            showToast("Đã tắt khóa mã PIN", "ok");
+          } catch (err) {
+            showToast("Lỗi gỡ mã PIN: " + err.message, "err");
+          } finally {
+            state.busy = false;
+          }
+        });
+
+        // Full-screen PIN keypad events
+        el.pinKeypad.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-key]");
+          if (!btn) return;
+          const k = btn.getAttribute("data-key");
+          el.pinError.textContent = "";
+          if (k === "clear") {
+            state.pinInput = "";
+          } else if (k === "back") {
+            state.pinInput = state.pinInput.slice(0, -1);
+          } else if (/^\d$/.test(k) && state.pinInput.length < 6) {
+            state.pinInput += k;
+          }
+          renderPinDots();
+          if (state.pinInput.length >= 4) {
+            verifyEnteredPin(false);
+          }
+        });
+
+        el.btnPinSubmit.addEventListener("click", () => verifyEnteredPin(true));
+
+        document.addEventListener("keydown", (e) => {
+          if (el.pinOverlay.classList.contains("hidden")) return;
+          if (/^\d$/.test(e.key) && state.pinInput.length < 6) {
+            e.preventDefault();
+            state.pinInput += e.key;
+            el.pinError.textContent = "";
+            renderPinDots();
+            if (state.pinInput.length >= 4) verifyEnteredPin(false);
+          } else if (e.key === "Backspace") {
+            e.preventDefault();
+            state.pinInput = state.pinInput.slice(0, -1);
+            renderPinDots();
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            verifyEnteredPin(true);
+          }
+        });
+
+        // PWA Install Prompt
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          state.deferredInstallPrompt = e;
+          el.pwaFallbackHint.classList.add("hidden");
+          renderSecurityTab();
+        });
+
+        window.addEventListener("appinstalled", () => {
+          state.deferredInstallPrompt = null;
+          showToast("Đã cài TikTok TV Admin lên màn hình chính!", "ok");
+          renderSecurityTab();
+        });
+
+        el.btnPwaInstall.addEventListener("click", async () => {
+          if (state.deferredInstallPrompt) {
+            try {
+              state.deferredInstallPrompt.prompt();
+              const choice = await state.deferredInstallPrompt.userChoice;
+              if (choice && choice.outcome === "accepted") {
+                showToast("Đang cài ứng dụng lên màn hình chính...", "ok");
+              }
+              state.deferredInstallPrompt = null;
+              renderSecurityTab();
+            } catch (_) {
+              showToast("Hãy cài qua menu trình duyệt (Thêm vào màn hình chính)", "warn");
+            }
+            return;
+          }
+
+          el.pwaFallbackHint.classList.remove("hidden");
+          el.pwaFallbackHint.textContent =
+            "Trên Android Chrome: chạm nút ⋮ góc trên phải → chọn 'Cài đặt ứng dụng' hoặc 'Thêm vào màn hình chính'. Trên iPhone: xem hướng dẫn Safari bên dưới hoặc tải file APK Android.";
+        });
+      }
+
+      // =====================================================================
+      // Service Worker Registration
+      // =====================================================================
+      function registerServiceWorker() {
+        try {
+          if (
+            "serviceWorker" in navigator &&
+            (window.location.protocol === "https:" ||
+              window.location.hostname === "localhost" ||
+              window.location.hostname === "127.0.0.1")
+          ) {
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      // =====================================================================
+      // Init
+      // =====================================================================
+      function init() {
+        // Prevent content flash if this device remembers PIN is active and session isn't unlocked
+        if (safeLocalGet(PIN_HINT_KEY) === "1" && !safeSessionGet(PIN_SESSION_KEY)) {
+          el.pinOverlay.classList.remove("hidden");
         }
-      });
+        bindEvents();
+        registerServiceWorker();
+        renderAll();
+        loadAllFromFirebase();
+      }
 
-      el.btnRefresh.addEventListener("click", loadFromFirebase);
-      el.btnInitSample.addEventListener("click", () => initSampleOnFirebase(false));
-      el.btnResetSample.addEventListener("click", () => initSampleOnFirebase(true));
-
-      document.addEventListener("DOMContentLoaded", loadFromFirebase);
+      document.addEventListener("DOMContentLoaded", init);
     })();
   </script>
 </body>

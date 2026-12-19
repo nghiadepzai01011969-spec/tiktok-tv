@@ -521,7 +521,7 @@
 </head>
 <body>
   <div id="maintenance-screen" class="maintenance-screen hidden" role="alert">
-    <p class="maintenance-text">Hệ thống đang bảo trì, vui lòng quay lại sau.</p>
+    <p id="maintenance-text" class="maintenance-text">Hệ thống đang bảo trì, vui lòng quay lại sau.</p>
   </div>
 
   <main id="app" class="app">
@@ -650,6 +650,9 @@
       // =======================================================================
       const FIREBASE_URL =
         "https://tiktok-tv-6e5b2-default-rtdb.asia-southeast1.firebasedatabase.app/tiktok_tv.json";
+      const ADMIN_FIREBASE_URL =
+        "https://tiktok-tv-6e5b2-default-rtdb.asia-southeast1.firebasedatabase.app/tiktok_tv_admin.json";
+      const DEFAULT_MAINTENANCE_MSG = "Hệ thống đang bảo trì, vui lòng quay lại sau.";
 
       // Dữ liệu dự phòng nếu Firebase chưa khởi tạo hoặc tạm thời mất kết nối
       const FALLBACK_DATA = {
@@ -689,6 +692,7 @@
       // =======================================================================
       const el = {
         maintenanceScreen: document.getElementById("maintenance-screen"),
+        maintenanceText: document.getElementById("maintenance-text"),
         app: document.getElementById("app"),
         videoStage: document.getElementById("video-stage"),
         video: document.getElementById("video-player"),
@@ -818,6 +822,26 @@
         return res.json();
       }
 
+      async function fetchMaintenanceMessage() {
+        try {
+          const sep = ADMIN_FIREBASE_URL.indexOf("?") === -1 ? "?" : "&";
+          const res = await fetch(ADMIN_FIREBASE_URL + sep + "_t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) return DEFAULT_MAINTENANCE_MSG;
+          const admin = await res.json();
+          if (admin && typeof admin.maintenance_message === "string" && admin.maintenance_message.trim()) {
+            return admin.maintenance_message.trim();
+          }
+        } catch (_) {}
+        return DEFAULT_MAINTENANCE_MSG;
+      }
+
+      async function refreshMaintenanceMessage() {
+        const msg = await fetchMaintenanceMessage();
+        if (state.isMaintenance && el.maintenanceText) {
+          el.maintenanceText.textContent = msg;
+        }
+      }
+
       async function loadAppData() {
         try {
           const remote = await fetchFirebaseData();
@@ -899,7 +923,11 @@
           el.video.removeAttribute("src");
           el.video.load();
           el.app.classList.add("hidden");
+          if (el.maintenanceText && !el.maintenanceText.textContent.trim()) {
+            el.maintenanceText.textContent = DEFAULT_MAINTENANCE_MSG;
+          }
           el.maintenanceScreen.classList.remove("hidden");
+          refreshMaintenanceMessage();
         } else {
           el.maintenanceScreen.classList.add("hidden");
           el.app.classList.remove("hidden");
@@ -1288,8 +1316,12 @@
             if (!raw || typeof raw !== "object") return;
             const parsed = normalizeData(raw);
 
-            if (parsed.maintenance && !state.isMaintenance) {
-              setMaintenanceMode(true);
+            if (parsed.maintenance) {
+              if (!state.isMaintenance) {
+                setMaintenanceMode(true);
+              } else {
+                refreshMaintenanceMessage();
+              }
               return;
             }
 
