@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>TikTok TV</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: rgba(24, 24, 28, 0.88);
+      --surface-hover: rgba(48, 48, 56, 0.95);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.72);
+      --accent: #fe2c55;
+      --cyan: #25f4ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .hidden { display: none !important; }
+
+    .maintenance-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000000;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .maintenance-text {
+      font-size: clamp(20px, 3vw, 30px);
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 30;
+    }
+
+    .batch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .batch-pill:hover,
+    .batch-pill:focus-visible {
+      background: var(--surface-hover);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .batch-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: rgba(18, 18, 22, 0.92);
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+
+    .player-shell {
+      position: relative;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-stage {
+      position: relative;
+      height: 100vh;
+      height: 100dvh;
+      width: calc(100vh * 9 / 16);
+      max-width: 100vw;
+      background: #080808;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .video-player {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: #000000;
+    }
+
+    .loading-spinner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .spinner-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.22);
+      border-top-color: var(--accent);
+      border-right-color: var(--cyan);
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .center-feedback {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      z-index: 15;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.58);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .center-feedback.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .center-feedback.heart-pop {
+      color: var(--accent);
+    }
+
+    .unmute-banner {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .error-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .error-message {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .retry-btn {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .video-info {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 8;
+      padding: 44px 18px 20px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+    }
+
+    .info-batch {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .info-meta {
+      font-size: 14px;
+      color: var(--muted);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.2);
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.12s linear;
+    }
+
+    .action-rail {
+      position: absolute;
+      left: calc(100% + 18px);
+      bottom: 44px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      min-width: 64px;
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .action-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .action-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .action-btn:hover .action-circle {
+      background: var(--surface-hover);
+      transform: scale(1.06);
+    }
+
+    .action-btn:active .action-circle {
+      transform: scale(0.94);
+    }
+
+    .action-btn.is-liked .action-circle {
+      color: var(--accent);
+      border-color: rgba(254, 44, 85, 0.55);
+    }
+
+    .action-btn.is-active .action-circle {
+      color: var(--cyan);
+      border-color: rgba(37, 244, 238, 0.55);
+    }
+
+    .action-btn.is-muted .action-circle {
+      color: #ffb020;
+      border-color: rgba(255, 176, 32, 0.55);
+    }
+
+    .action-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .action-sublabel {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: -3px;
+    }
+
+    .remote-hint {
+      position: fixed;
+      right: 18px;
+      bottom: 14px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(18, 18, 22, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    .remote-hint.faded { opacity: 0; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 80vh;
+      background: #141418;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .batch-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .batch-item-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .batch-item-btn.is-current {
+      background: rgba(254, 44, 85, 0.18);
+      border-color: rgba(254, 44, 85, 0.55);
+    }
+
+    .batch-item-btn.is-focused,
+    .batch-item-btn:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      background: rgba(254, 44, 85, 0.28);
+    }
+
+    .batch-item-meta {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .modal-tip {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 767px), (max-aspect-ratio: 3/4) {
+      .video-stage {
+        width: 100vw;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .action-rail {
+        left: auto;
+        right: 10px;
+        bottom: 68px;
+        gap: 14px;
+      }
+      .action-circle {
+        width: 46px;
+        height: 46px;
+        background: rgba(0, 0, 0, 0.45);
+      }
+      .video-info { padding-right: 82px; }
+      .remote-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="maintenance-screen" class="maintenance-screen hidden" role="alert">
+    <p class="maintenance-text">Hệ thống đang bảo trì, vui lòng quay lại sau.</p>
+  </div>
+
+  <main id="app" class="app">
+    <header class="top-bar">
+      <button id="top-batch-btn" class="batch-pill" type="button">
+        <span class="batch-dot"></span>
+        <span id="top-batch-label">Đang tải...</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+    </header>
+
+    <div id="toast" class="toast hidden" aria-live="polite"></div>
+
+    <div class="player-shell">
+      <section id="video-stage" class="video-stage">
+        <video id="video-player" class="video-player" playsinline webkit-playsinline preload="metadata" autoplay></video>
+
+        <div id="loading-spinner" class="loading-spinner hidden">
+          <div class="spinner-ring"></div>
+        </div>
+
+        <div id="center-feedback" class="center-feedback hidden"></div>
+
+        <button id="unmute-banner" class="unmute-banner hidden" type="button">
+          <span>Đang tắt tiếng • Nhấn ◄ / ► để bật</span>
+        </button>
+
+        <div id="error-overlay" class="error-overlay hidden">
+          <p id="error-message" class="error-message">Không thể phát video.</p>
+          <button id="btn-retry" class="retry-btn" type="button">Thử lại (OK)</button>
+        </div>
+
+        <div class="video-info">
+          <div id="info-batch-name" class="info-batch">TikTok TV</div>
+          <div id="info-video-meta" class="info-meta">Đang tải...</div>
+        </div>
+
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </section>
+
+      <aside class="action-rail">
+        <button id="btn-like" class="action-btn" type="button" aria-label="Thích">
+          <span class="action-circle">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </span>
+          <span id="like-label" class="action-label">Thích</span>
+        </button>
+
+        <button id="btn-batch" class="action-btn" type="button" aria-label="Chọn lô">
+          <span class="action-circle">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+          </span>
+          <span id="batch-name-short" class="action-label">Lô</span>
+          <span id="batch-count-label" class="action-sublabel">0/0</span>
+        </button>
+
+        <button id="btn-mute" class="action-btn" type="button" aria-label="Tắt/Bật tiếng">
+          <span class="action-circle">
+            <svg id="mute-icon-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="mute-icon-off" class="hidden" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </span>
+          <span id="mute-label" class="action-label">Bật tiếng</span>
+        </button>
+
+        <button id="btn-shuffle" class="action-btn" type="button" aria-label="Xáo trộn">
+          <span class="action-circle">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 3 21 3 21 8"></polyline>
+              <line x1="4" y1="20" x2="21" y2="3"></line>
+              <polyline points="21 16 21 21 16 21"></polyline>
+              <line x1="15" y1="15" x2="21" y2="21"></line>
+              <line x1="4" y1="4" x2="9" y2="9"></line>
+            </svg>
+          </span>
+          <span id="shuffle-label" class="action-label">Xáo trộn</span>
+        </button>
+      </aside>
+    </div>
+
+    <footer id="remote-hint" class="remote-hint">
+      <span>▲ / ▼ Chuyển video</span>
+      <span>•</span>
+      <span>OK Dừng/Phát</span>
+      <span>•</span>
+      <span>◄ / ► Tiếng</span>
+      <span>•</span>
+      <span>B Chọn lô</span>
+    </footer>
+  </main>
+
+  <div id="batch-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Chọn lô video</h2>
+        <button id="btn-close-modal" class="modal-close" type="button">✕</button>
+      </div>
+      <ul id="batch-list" class="batch-list"></ul>
+      <p class="modal-tip">▲ / ▼ Chọn • OK Phát • Back/Esc Đóng</p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =======================================================================
+      // 1. CẤU HÌNH NHANH (SỬA TRỰC TIẾP TẠI ĐÂY)
+      // =======================================================================
+
+      // (Tùy chọn) Dán link Firebase Realtime Database vào đây nếu muốn điều khiển từ xa.
+      // Để trống "" thì web sẽ dùng trực tiếp dữ liệu LOCAL_DATA ngay bên dưới.
+      const FIREBASE_URL = "";
+      // Ví dụ: const FIREBASE_URL = "https://ten-project-default-rtdb.firebaseio.com/tiktok_tv.json";
+
+      // Dữ liệu trực tiếp trong file (dùng ngay khi chưa gắn Firebase hoặc khi mất kết nối Firebase)
+      const LOCAL_DATA = {
+        // CÔNG TẮC BẢO TRÌ: đổi thành true để khóa web và hiện màn hình bảo trì
+        maintenance: false,
+
+        // DANH SÁCH LÔ VIDEO (lô cuối cùng sẽ tự động phát đầu tiên khi mở web)
+        batches: [
+          {
+            name: "Lô 1",
+            videos: [
+              "https://drive.google.com/uc?export=download&id=FILE_ID_1",
+              "https://drive.google.com/uc?export=download&id=FILE_ID_2",
+              "https://drive.google.com/uc?export=download&id=FILE_ID_3"
+            ]
+          },
+          {
+            name: "Lô 2",
+            videos: [
+              "https://drive.google.com/uc?export=download&id=FILE_ID_4",
+              "https://drive.google.com/uc?export=download&id=FILE_ID_5"
+            ]
+          }
+        ]
+      };
+
+      const SETTINGS = {
+        AUTO_NEXT_ON_END: true,     // true: hết video tự qua bài tiếp & hết lô tự xáo trộn | false: lặp lại 1 video
+        MAINTENANCE_POLL_MS: 60000, // Kiểm tra bảo trì Firebase mỗi 60 giây (nếu có gắn FIREBASE_URL)
+        KEY_COOLDOWN_MS: 220,
+        WHEEL_COOLDOWN_MS: 420,
+        SWIPE_THRESHOLD_PX: 50
+      };
+
+      // =======================================================================
+      // 2. XỬ LÝ TRÌNH PHÁT (DUY NHẤT 1 THẺ <video>)
+      // =======================================================================
+      const el = {
+        maintenanceScreen: document.getElementById("maintenance-screen"),
+        app: document.getElementById("app"),
+        videoStage: document.getElementById("video-stage"),
+        video: document.getElementById("video-player"),
+        spinner: document.getElementById("loading-spinner"),
+        centerFeedback: document.getElementById("center-feedback"),
+        unmuteBanner: document.getElementById("unmute-banner"),
+        errorOverlay: document.getElementById("error-overlay"),
+        errorMessage: document.getElementById("error-message"),
+        btnRetry: document.getElementById("btn-retry"),
+        topBatchBtn: document.getElementById("top-batch-btn"),
+        topBatchLabel: document.getElementById("top-batch-label"),
+        infoBatchName: document.getElementById("info-batch-name"),
+        infoVideoMeta: document.getElementById("info-video-meta"),
+        progressFill: document.getElementById("progress-fill"),
+        btnLike: document.getElementById("btn-like"),
+        likeLabel: document.getElementById("like-label"),
+        btnBatch: document.getElementById("btn-batch"),
+        batchNameShort: document.getElementById("batch-name-short"),
+        batchCountLabel: document.getElementById("batch-count-label"),
+        btnMute: document.getElementById("btn-mute"),
+        muteIconOn: document.getElementById("mute-icon-on"),
+        muteIconOff: document.getElementById("mute-icon-off"),
+        muteLabel: document.getElementById("mute-label"),
+        btnShuffle: document.getElementById("btn-shuffle"),
+        shuffleLabel: document.getElementById("shuffle-label"),
+        remoteHint: document.getElementById("remote-hint"),
+        toast: document.getElementById("toast"),
+        batchModal: document.getElementById("batch-modal"),
+        batchList: document.getElementById("batch-list"),
+        btnCloseModal: document.getElementById("btn-close-modal")
+      };
+
+      const STORAGE_LIKES_KEY = "tiktok_tv_likes_v1";
+
+      const state = {
+        batches: [],
+        currentBatchIndex: 0,
+        playlist: [],
+        currentIndex: 0,
+        isShuffle: false,
+        isMuted: false,
+        isMaintenance: false,
+        isModalOpen: false,
+        modalFocusIndex: 0,
+        roundNumber: 1,
+        consecutiveErrors: 0,
+        likedUrls: loadLikes(),
+        lastKeyTime: 0,
+        lastWheelTime: 0,
+        toastTimer: null,
+        feedbackTimer: null,
+        hintTimer: null,
+        touchStartX: 0,
+        touchStartY: 0,
+        lastTapTime: 0
+      };
+
+      function loadLikes() {
+        try {
+          const raw = localStorage.getItem(STORAGE_LIKES_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveLikes() {
+        try {
+          localStorage.setItem(STORAGE_LIKES_KEY, JSON.stringify(state.likedUrls));
+        } catch (_) {}
+      }
+
+      function shuffleArray(items, avoidFirstUrl) {
+        const arr = items.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        if (arr.length > 1 && avoidFirstUrl && arr[0].url === avoidFirstUrl) {
+          const k = 1 + Math.floor(Math.random() * (arr.length - 1));
+          const tmp = arr[0];
+          arr[0] = arr[k];
+          arr[k] = tmp;
+        }
+        return arr;
+      }
+
+      function showToast(msg, ms) {
+        el.toast.textContent = msg;
+        el.toast.classList.remove("hidden");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => el.toast.classList.add("hidden"), ms || 2200);
+      }
+
+      function showCenterFeedback(type) {
+        const icons = {
+          play: '<svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>',
+          pause: '<svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>',
+          heart: '<svg viewBox="0 0 24 24" width="42" height="42" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
+        };
+        el.centerFeedback.innerHTML = icons[type] || "";
+        el.centerFeedback.classList.remove("hidden", "heart-pop", "show");
+        if (type === "heart") el.centerFeedback.classList.add("heart-pop");
+        void el.centerFeedback.offsetWidth;
+        el.centerFeedback.classList.add("show");
+        clearTimeout(state.feedbackTimer);
+        state.feedbackTimer = setTimeout(() => {
+          el.centerFeedback.classList.remove("show");
+          setTimeout(() => el.centerFeedback.classList.add("hidden"), 180);
+        }, 520);
+      }
+
+      function flashRemoteHint() {
+        el.remoteHint.classList.remove("faded");
+        clearTimeout(state.hintTimer);
+        state.hintTimer = setTimeout(() => el.remoteHint.classList.add("faded"), 6500);
+      }
+
+      function hasFirebaseUrl() {
+        return Boolean(FIREBASE_URL && FIREBASE_URL.trim() && FIREBASE_URL.indexOf("TEN-PROJECT") === -1);
+      }
+
+      async function fetchFirebaseData() {
+        const sep = FIREBASE_URL.indexOf("?") === -1 ? "?" : "&";
+        const res = await fetch(FIREBASE_URL + sep + "_t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      }
+
+      async function loadAppData() {
+        if (hasFirebaseUrl()) {
+          try {
+            const remote = await fetchFirebaseData();
+            if (remote && typeof remote === "object") return remote;
+          } catch (_) {}
+        }
+        return LOCAL_DATA;
+      }
+
+      function normalizeData(raw) {
+        const obj = raw && typeof raw === "object" ? raw : {};
+        const maintenance = Boolean(obj.maintenance);
+        const rawBatches = Array.isArray(obj.batches)
+          ? obj.batches
+          : obj.batches && typeof obj.batches === "object"
+          ? Object.values(obj.batches)
+          : [];
+
+        const batches = rawBatches
+          .filter((b) => b && typeof b === "object")
+          .map((b, idx) => {
+            const name = typeof b.name === "string" && b.name.trim() ? b.name.trim() : "Lô " + (idx + 1);
+            const rawVideos = Array.isArray(b.videos)
+              ? b.videos
+              : b.videos && typeof b.videos === "object"
+              ? Object.values(b.videos)
+              : [];
+
+            const videos = rawVideos
+              .map((v, vIdx) => {
+                if (typeof v === "string" && v.trim()) {
+                  return { url: v.trim(), title: "Video " + (vIdx + 1) };
+                }
+                if (v && typeof v === "object" && typeof v.url === "string" && v.url.trim()) {
+                  return { url: v.url.trim(), title: v.title ? String(v.title).trim() : "Video " + (vIdx + 1) };
+                }
+                return null;
+              })
+              .filter(Boolean);
+
+            return { name, videos };
+          })
+          .filter((b) => b.videos.length > 0);
+
+        return { maintenance, batches };
+      }
+
+      function setMaintenanceMode(enabled) {
+        state.isMaintenance = enabled;
+        if (enabled) {
+          closeBatchModal();
+          el.video.pause();
+          el.video.removeAttribute("src");
+          el.video.load();
+          el.app.classList.add("hidden");
+          el.maintenanceScreen.classList.remove("hidden");
+        } else {
+          el.maintenanceScreen.classList.add("hidden");
+          el.app.classList.remove("hidden");
+        }
+      }
+
+      function getCurrentBatch() { return state.batches[state.currentBatchIndex] || null; }
+      function getCurrentVideo() { return state.playlist[state.currentIndex] || null; }
+
+      function selectBatch(idx, announce) {
+        if (idx < 0 || idx >= state.batches.length) return;
+        state.currentBatchIndex = idx;
+        state.roundNumber = 1;
+        state.consecutiveErrors = 0;
+
+        const batch = getCurrentBatch();
+        state.playlist = state.isShuffle ? shuffleArray(batch.videos) : batch.videos.slice();
+        state.currentIndex = 0;
+
+        playCurrentVideo();
+        if (announce) showToast("Đang phát: " + batch.name + " (" + batch.videos.length + " video)");
+      }
+
+      function playCurrentVideo() {
+        const batch = getCurrentBatch();
+        const item = getCurrentVideo();
+        if (!batch || !item) {
+          showError("Chưa có link video hợp lệ.");
+          return;
+        }
+
+        el.errorOverlay.classList.add("hidden");
+        el.spinner.classList.remove("hidden");
+        el.progressFill.style.width = "0%";
+
+        el.video.loop = !SETTINGS.AUTO_NEXT_ON_END || state.playlist.length === 1;
+        el.video.muted = state.isMuted;
+        el.video.pause();
+        el.video.src = item.url;
+        el.video.load();
+
+        updateUi();
+        attemptPlay();
+      }
+
+      function attemptPlay() {
+        const p = el.video.play();
+        if (!p || typeof p.then !== "function") return;
+        p.then(() => {
+          if (!state.isMuted) el.unmuteBanner.classList.add("hidden");
+        }).catch((err) => {
+          if (err && err.name === "AbortError") return;
+          if (err && err.name === "NotAllowedError" && !el.video.muted) {
+            state.isMuted = true;
+            el.video.muted = true;
+            updateMuteUi();
+            el.unmuteBanner.classList.remove("hidden");
+            el.video.play().catch(() => {});
+          }
+        });
+      }
+
+      function nextVideo() {
+        if (state.isMaintenance || state.playlist.length === 0) return;
+        const batch = getCurrentBatch();
+        const prevUrl = getCurrentVideo() ? getCurrentVideo().url : null;
+
+        if (state.currentIndex + 1 < state.playlist.length) {
+          state.currentIndex += 1;
+        } else {
+          state.roundNumber += 1;
+          state.playlist = shuffleArray(batch.videos, prevUrl);
+          state.currentIndex = 0;
+          showToast("Hết " + batch.name + " • Đã xáo trộn vòng " + state.roundNumber);
+        }
+        playCurrentVideo();
+      }
+
+      function prevVideo() {
+        if (state.isMaintenance || state.playlist.length === 0) return;
+        state.currentIndex = state.currentIndex > 0 ? state.currentIndex - 1 : state.playlist.length - 1;
+        playCurrentVideo();
+      }
+
+      function togglePlayPause() {
+        if (state.isMaintenance) return;
+        if (!el.errorOverlay.classList.contains("hidden")) {
+          state.consecutiveErrors = 0;
+          playCurrentVideo();
+          return;
+        }
+        if (el.video.paused) {
+          attemptPlay();
+          showCenterFeedback("play");
+        } else {
+          el.video.pause();
+          showCenterFeedback("pause");
+        }
+      }
+
+      function toggleMute() {
+        if (state.isMaintenance) return;
+        state.isMuted = !state.isMuted;
+        el.video.muted = state.isMuted;
+        updateMuteUi();
+        if (!state.isMuted) {
+          el.unmuteBanner.classList.add("hidden");
+          showToast("Đã bật tiếng");
+        } else {
+          showToast("Đã tắt tiếng");
+        }
+      }
+
+      function toggleShuffle() {
+        if (state.isMaintenance || !getCurrentBatch()) return;
+        state.isShuffle = !state.isShuffle;
+        const batch = getCurrentBatch();
+        const current = getCurrentVideo();
+
+        if (state.isShuffle) {
+          const rest = batch.videos.filter((v) => !current || v.url !== current.url);
+          state.playlist = current ? [current].concat(shuffleArray(rest)) : shuffleArray(rest);
+          state.currentIndex = 0;
+          showToast("Xáo trộn: BẬT");
+        } else {
+          state.playlist = batch.videos.slice();
+          const idx = current ? state.playlist.findIndex((v) => v.url === current.url) : 0;
+          state.currentIndex = idx >= 0 ? idx : 0;
+          showToast("Xáo trộn: TẮT");
+        }
+        updateUi();
+      }
+
+      function toggleLike(forceOn) {
+        const item = getCurrentVideo();
+        if (!item) return;
+        const next = forceOn ? true : !state.likedUrls[item.url];
+        if (next) {
+          state.likedUrls[item.url] = true;
+          showCenterFeedback("heart");
+        } else {
+          delete state.likedUrls[item.url];
+        }
+        saveLikes();
+        updateLikeUi();
+      }
+
+      function updateUi() {
+        const batch = getCurrentBatch();
+        const item = getCurrentVideo();
+        if (!batch || !item) return;
+
+        const pos = state.currentIndex + 1;
+        const total = state.playlist.length;
+        el.topBatchLabel.textContent = batch.name + " • " + pos + "/" + total;
+        el.batchNameShort.textContent = batch.name;
+        el.batchCountLabel.textContent = pos + "/" + total;
+        el.infoBatchName.textContent = batch.name;
+        el.infoVideoMeta.textContent =
+          item.title + " (" + pos + "/" + total + ")" + (state.roundNumber > 1 ? " • Vòng " + state.roundNumber : "");
+
+        updateLikeUi();
+        updateMuteUi();
+        el.btnShuffle.classList.toggle("is-active", state.isShuffle);
+        el.shuffleLabel.textContent = state.isShuffle ? "Đang xáo" : "Xáo trộn";
+      }
+
+      function updateLikeUi() {
+        const item = getCurrentVideo();
+        const liked = Boolean(item && state.likedUrls[item.url]);
+        el.btnLike.classList.toggle("is-liked", liked);
+        el.likeLabel.textContent = liked ? "Đã thích" : "Thích";
+      }
+
+      function updateMuteUi() {
+        el.btnMute.classList.toggle("is-muted", state.isMuted);
+        el.muteIconOn.classList.toggle("hidden", state.isMuted);
+        el.muteIconOff.classList.toggle("hidden", !state.isMuted);
+        el.muteLabel.textContent = state.isMuted ? "Tắt tiếng" : "Bật tiếng";
+      }
+
+      function showError(msg) {
+        el.spinner.classList.add("hidden");
+        el.errorMessage.textContent = msg;
+        el.errorOverlay.classList.remove("hidden");
+      }
+
+      function openBatchModal() {
+        if (state.isMaintenance || state.batches.length === 0) return;
+        state.isModalOpen = true;
+        state.modalFocusIndex = state.currentBatchIndex;
+        renderBatchModal();
+        el.batchModal.classList.remove("hidden");
+      }
+
+      function closeBatchModal() {
+        state.isModalOpen = false;
+        el.batchModal.classList.add("hidden");
+      }
+
+      function renderBatchModal() {
+        el.batchList.innerHTML = "";
+        state.batches.forEach((batch, idx) => {
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "batch-item-btn";
+          if (idx === state.currentBatchIndex) btn.classList.add("is-current");
+          if (idx === state.modalFocusIndex) btn.classList.add("is-focused");
+
+          const left = document.createElement("span");
+          left.textContent = batch.name + (idx === state.batches.length - 1 ? " (Mới nhất)" : "");
+
+          const right = document.createElement("span");
+          right.className = "batch-item-meta";
+          right.textContent = batch.videos.length + " video";
+
+          btn.appendChild(left);
+          btn.appendChild(right);
+          btn.addEventListener("click", () => {
+            closeBatchModal();
+            selectBatch(idx, true);
+          });
+
+          li.appendChild(btn);
+          el.batchList.appendChild(li);
+          if (idx === state.modalFocusIndex) {
+            setTimeout(() => btn.scrollIntoView({ block: "nearest" }), 0);
+          }
+        });
+      }
+
+      function handleModalKeydown(e) {
+        const key = e.key || "";
+        const code = e.keyCode || 0;
+        if (key === "ArrowDown" || key === "Down" || code === 40) {
+          e.preventDefault();
+          state.modalFocusIndex = (state.modalFocusIndex + 1) % state.batches.length;
+          renderBatchModal();
+        } else if (key === "ArrowUp" || key === "Up" || code === 38) {
+          e.preventDefault();
+          state.modalFocusIndex = (state.modalFocusIndex - 1 + state.batches.length) % state.batches.length;
+          renderBatchModal();
+        } else if (key === "Enter" || key === "Select" || key === " " || code === 13 || code === 23) {
+          e.preventDefault();
+          const chosen = state.modalFocusIndex;
+          closeBatchModal();
+          selectBatch(chosen, true);
+        } else if (
+          key === "Escape" || key === "Backspace" || key === "GoBack" || key === "BrowserBack" ||
+          key === "ArrowLeft" || code === 27 || code === 8 || code === 4 || code === 37
+        ) {
+          e.preventDefault();
+          closeBatchModal();
+        }
+      }
+
+      function bindEvents() {
+        el.video.addEventListener("playing", () => {
+          state.consecutiveErrors = 0;
+          el.spinner.classList.add("hidden");
+          el.errorOverlay.classList.add("hidden");
+        });
+        el.video.addEventListener("waiting", () => el.spinner.classList.remove("hidden"));
+        el.video.addEventListener("canplay", () => el.spinner.classList.add("hidden"));
+        el.video.addEventListener("timeupdate", () => {
+          if (el.video.duration && isFinite(el.video.duration)) {
+            el.progressFill.style.width = Math.min(100, (el.video.currentTime / el.video.duration) * 100).toFixed(1) + "%";
+          }
+        });
+        el.video.addEventListener("ended", () => {
+          if (SETTINGS.AUTO_NEXT_ON_END && state.playlist.length > 1) nextVideo();
+        });
+        el.video.addEventListener("error", () => {
+          if (state.isMaintenance || !el.video.getAttribute("src")) return;
+          state.consecutiveErrors += 1;
+          if (state.consecutiveErrors >= state.playlist.length) {
+            showError("Không tải được video trong lô này. Kiểm tra lại link Google Drive (chế độ công khai) hoặc mạng.");
+            return;
+          }
+          showToast("Lỗi tải video #" + (state.currentIndex + 1) + ", đang chuyển tiếp...", 1800);
+          setTimeout(() => { if (!state.isMaintenance) nextVideo(); }, 900);
+        });
+
+        el.btnLike.addEventListener("click", (e) => { e.stopPropagation(); toggleLike(false); });
+        el.btnBatch.addEventListener("click", (e) => { e.stopPropagation(); openBatchModal(); });
+        el.topBatchBtn.addEventListener("click", (e) => { e.stopPropagation(); openBatchModal(); });
+        el.btnMute.addEventListener("click", (e) => { e.stopPropagation(); toggleMute(); });
+        el.btnShuffle.addEventListener("click", (e) => { e.stopPropagation(); toggleShuffle(); });
+        el.unmuteBanner.addEventListener("click", (e) => { e.stopPropagation(); if (state.isMuted) toggleMute(); });
+        el.btnRetry.addEventListener("click", (e) => { e.stopPropagation(); state.consecutiveErrors = 0; playCurrentVideo(); });
+        el.btnCloseModal.addEventListener("click", closeBatchModal);
+        el.batchModal.addEventListener("click", (e) => { if (e.target === el.batchModal) closeBatchModal(); });
+
+        el.videoStage.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          const now = Date.now();
+          if (now - state.lastTapTime < 280) {
+            toggleLike(true);
+            state.lastTapTime = 0;
+          } else {
+            state.lastTapTime = now;
+            togglePlayPause();
+          }
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (state.isMaintenance) return;
+          if (state.isModalOpen) { handleModalKeydown(e); return; }
+
+          const key = e.key || "";
+          const code = e.keyCode || 0;
+          const now = Date.now();
+
+          if (key === "ArrowDown" || key === "Down" || key === "PageDown" || key === "ChannelDown" || code === 40) {
+            e.preventDefault();
+            if (now - state.lastKeyTime < SETTINGS.KEY_COOLDOWN_MS) return;
+            state.lastKeyTime = now;
+            flashRemoteHint();
+            nextVideo();
+          } else if (key === "ArrowUp" || key === "Up" || key === "PageUp" || key === "ChannelUp" || code === 38) {
+            e.preventDefault();
+            if (now - state.lastKeyTime < SETTINGS.KEY_COOLDOWN_MS) return;
+            state.lastKeyTime = now;
+            flashRemoteHint();
+            prevVideo();
+          } else if (key === "Enter" || key === "Select" || key === "DPadCenter" || key === "MediaPlayPause" || key === " " || code === 13 || code === 23) {
+            e.preventDefault();
+            flashRemoteHint();
+            togglePlayPause();
+          } else if (key === "ArrowLeft" || key === "Left" || key === "ArrowRight" || key === "Right" || key === "m" || key === "M" || code === 37 || code === 39) {
+            e.preventDefault();
+            flashRemoteHint();
+            toggleMute();
+          } else if (key === "b" || key === "B" || key === "Menu" || key === "ContextMenu") {
+            e.preventDefault();
+            openBatchModal();
+          } else if (key === "s" || key === "S") {
+            e.preventDefault();
+            toggleShuffle();
+          } else if (key === "l" || key === "L") {
+            e.preventDefault();
+            toggleLike(false);
+          }
+        });
+
+        window.addEventListener("wheel", (e) => {
+          if (state.isMaintenance || state.isModalOpen || Math.abs(e.deltaY) < 12) return;
+          const now = Date.now();
+          if (now - state.lastWheelTime < SETTINGS.WHEEL_COOLDOWN_MS) return;
+          state.lastWheelTime = now;
+          if (e.deltaY > 0) nextVideo(); else prevVideo();
+        }, { passive: true });
+
+        el.videoStage.addEventListener("touchstart", (e) => {
+          if (e.touches && e.touches.length === 1) {
+            state.touchStartX = e.touches[0].clientX;
+            state.touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        el.videoStage.addEventListener("touchend", (e) => {
+          if (state.isMaintenance || state.isModalOpen || !e.changedTouches || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - state.touchStartX;
+          const dy = e.changedTouches[0].clientY - state.touchStartY;
+          if (Math.abs(dy) >= SETTINGS.SWIPE_THRESHOLD_PX && Math.abs(dy) > Math.abs(dx)) {
+            if (dy < 0) nextVideo(); else prevVideo();
+          }
+        }, { passive: true });
+      }
+
+      function startMaintenancePolling() {
+        if (!SETTINGS.MAINTENANCE_POLL_MS || !hasFirebaseUrl()) return;
+        setInterval(async () => {
+          try {
+            const parsed = normalizeData(await fetchFirebaseData());
+            if (parsed.maintenance && !state.isMaintenance) {
+              setMaintenanceMode(true);
+            } else if (!parsed.maintenance && state.isMaintenance) {
+              setMaintenanceMode(false);
+              if (parsed.batches.length > 0) {
+                state.batches = parsed.batches;
+                selectBatch(state.batches.length - 1, false);
+              }
+            }
+          } catch (_) {}
+        }, SETTINGS.MAINTENANCE_POLL_MS);
+      }
+
+      async function init() {
+        bindEvents();
+        flashRemoteHint();
+        const parsed = normalizeData(await loadAppData());
+
+        if (parsed.maintenance) {
+          setMaintenanceMode(true);
+          startMaintenancePolling();
+          return;
+        }
+
+        setMaintenanceMode(false);
+        if (parsed.batches.length === 0) {
+          showError("Chưa có video nào trong danh sách.");
+          return;
+        }
+
+        state.batches = parsed.batches;
+        selectBatch(state.batches.length - 1, false);
+        startMaintenancePolling();
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
