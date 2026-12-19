@@ -539,7 +539,7 @@
 
     <div class="player-shell">
       <section id="video-stage" class="video-stage">
-        <video id="video-player" class="video-player" playsinline webkit-playsinline preload="metadata" autoplay></video>
+        <video id="video-player" class="video-player" crossorigin="anonymous" playsinline webkit-playsinline preload="metadata" autoplay></video>
 
         <div id="loading-spinner" class="loading-spinner hidden">
           <div class="spinner-ring"></div>
@@ -830,6 +830,20 @@
         return { data: FALLBACK_DATA, source: "fallback" };
       }
 
+      function normalizeVideoUrl(rawUrl) {
+        const u = rawUrl.trim();
+        // Chuyển các dạng link Google Drive sang drive.usercontent.google.com (có sẵn CORS Access-Control-Allow-Origin: *)
+        const mFile = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (mFile) {
+          return "https://drive.usercontent.google.com/download?id=" + mFile[1] + "&export=download&confirm=t";
+        }
+        const mUc = u.match(/drive\.google\.com\/uc\?[^#]*[?&]?id=([a-zA-Z0-9_-]+)/);
+        if (mUc) {
+          return "https://drive.usercontent.google.com/download?id=" + mUc[1] + "&export=download&confirm=t";
+        }
+        return u;
+      }
+
       function normalizeData(raw) {
         const obj = raw && typeof raw === "object" ? raw : {};
         const maintenance = Boolean(obj.maintenance);
@@ -858,10 +872,10 @@
             const videos = rawVideos
               .map((v, vIdx) => {
                 if (typeof v === "string" && v.trim()) {
-                  return { url: v.trim(), title: "Video " + (vIdx + 1) };
+                  return { url: normalizeVideoUrl(v), title: "Video " + (vIdx + 1) };
                 }
                 if (v && typeof v === "object" && typeof v.url === "string" && v.url.trim()) {
-                  return { url: v.url.trim(), title: v.title ? String(v.title).trim() : "Video " + (vIdx + 1) };
+                  return { url: normalizeVideoUrl(v.url), title: v.title ? String(v.title).trim() : "Video " + (vIdx + 1) };
                 }
                 return null;
               })
@@ -1172,12 +1186,18 @@
         });
         el.video.addEventListener("error", () => {
           if (state.isMaintenance || !el.video.getAttribute("src")) return;
+          const errCode = el.video.error ? el.video.error.code : 0;
+          console.warn("[TikTokTV] Video error code:", errCode, el.video.src);
           state.consecutiveErrors += 1;
           if (state.consecutiveErrors >= state.playlist.length) {
-            showError("Không tải được video trong lô này. Kiểm tra lại link Google Drive (chế độ công khai) hoặc mạng.");
+            const detail =
+              errCode === 3 || errCode === 4
+                ? "Trình duyệt hiện tại chưa hỗ trợ codec video (HEVC/H.265) hoặc link bị giới hạn. Hãy mở thử trên Android TV / điện thoại."
+                : "Không tải được video trong lô này (mã lỗi " + errCode + "). Kiểm tra lại quyền chia sẻ Google Drive hoặc mạng.";
+            showError(detail);
             return;
           }
-          showToast("Lỗi tải video #" + (state.currentIndex + 1) + ", đang chuyển tiếp...", 1800);
+          showToast("Lỗi tải video #" + (state.currentIndex + 1) + " (mã " + errCode + "), đang chuyển tiếp...", 1800);
           setTimeout(() => { if (!state.isMaintenance) nextVideo(); }, 900);
         });
 
